@@ -17,6 +17,7 @@ A partida roda no navegador de quem criou a mesa, então essa aba precisa ficar 
 - A mão vale 1. Truco vale 3, depois 6, 9 e 12. O jogo vai até 12.
 - Quem responde ao truco é o próximo depois de quem pediu, sozinho.
 - Canga: as cartas vão viradas pra mesa, a mais forte embaixo, e quem cangou revela primeiro.
+- Família real (rei, dama e valete): antes da primeira carta, pode mostrar pra todos e trocar as três, quantas vezes cair.
 - Mão de onze: a dupla vê as cartas do parceiro, e o primeiro dela a jogar decide.
 - Mão de ferro (11 a 11): tudo no escuro, escolhendo na sorte.
 
