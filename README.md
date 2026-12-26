@@ -1,1 +1,24 @@
-# truco-mineiro
+# Truco mineiro
+
+Truco mineiro no navegador, pra 2 ou 4 pessoas, com robôs nas cadeiras vazias. Sem login e sem servidor próprio.
+
+**Jogar:** https://igorms27.github.io/truco-mineiro/
+
+1. Põe o nome e clica em **Criar mesa pra galera**.
+2. Clica em **Copiar link** e manda pros amigos.
+3. Cada um escolhe a cadeira. Quem senta de frente é parceiro.
+
+A partida roda no navegador de quem criou a mesa, então essa aba precisa ficar aberta.
+
+## Regras da mesa
+
+- Baralho vazio (27 cartas) por padrão, com opção de baralho cheio.
+- Manilhas: 4♣ (zap), 7♥ (copas), A♠ (espadilha) e 7♦ (pica-fumo).
+- A mão vale 1. Truco vale 3, depois 6, 9 e 12. O jogo vai até 12.
+- Canga: a menor em cima da maior, e quem cangou mostra primeiro.
+- Mão de onze: a dupla vê as cartas do parceiro e os dois confirmam se jogam.
+- Mão de ferro (11 a 11): tudo no escuro, escolhendo na sorte.
+
+## Código
+
+Tudo está em `index.html`: regras, desenhos e tela. A conexão entre os jogadores usa [PeerJS](https://peerjs.com).
