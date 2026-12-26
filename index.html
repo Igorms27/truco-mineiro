@@ -156,7 +156,7 @@ function deal(g){
   const d=baralho(g.full);
   for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
   g.first=(g.first+1)%g.n;g.turn=g.first;g.hands=[0,1,2,3].map(s=>s<g.n?d.splice(0,3):[]);
-  g.plays=[];g.tricks=[];g.pend=null;g.votes={};g.last=-1;g.win=-1;g.res=null;g.hid++;
+  g.plays=[];g.tricks=[];g.pend=null;g.last=-1;g.win=-1;g.res=null;g.hid++;
   const t=[g.score[0]===11,g.score[1]===11];g.iron=t[0]&&t[1];g.ten=g.iron?-1:t[0]?0:t[1]?1:-1;
   g.lvl=0;g.phase='deal';if(g.iron)fx(g,{t:'iron'});
 }
@@ -189,28 +189,24 @@ function play(g,s,c,cov){
   if(g.plays.length===g.n){if(g.iron)g.phase='flip';else closeTrick(g)}else g.turn=(g.turn+1)%g.n;
   return true;
 }
+/* quem responde sozinho: no truco, o próximo depois de quem pediu; na mão de onze, o primeiro da dupla a jogar */
+const decide=g=>g.phase==='reply'?(g.pend.by+1)%g.n:g.phase==='ten'?(team(g.first)===g.ten?g.first:(g.first+1)%g.n):-1;
 function raise(g,s){
   if(!canRaise(g,s))return false;
   g.pend={lvl:g.lvl+1,by:s};g.last=team(s);g.phase='reply';fx(g,{t:'call',s,l:g.lvl+1,x:pick(GRITO[g.lvl+1])});return true;
 }
 function reply(g,s,r){
-  if(g.phase!=='reply'||team(s)===team(g.pend.by))return false;
+  if(g.phase!=='reply'||s!==decide(g))return false;
   if(r==='n'){fx(g,{t:'say',s,x:pick(['Corri!','Tô fora!','Pode levar...'])});endHand(g,team(g.pend.by),VAL[g.lvl],'run');return true}
   if(r==='r'){if(g.pend.lvl>=4)return false;
     g.lvl=g.pend.lvl;g.pend={lvl:g.lvl+1,by:s};g.last=team(s);fx(g,{t:'call',s,l:g.lvl+1,x:pick(GRITO[g.lvl+1])});return true}
   g.lvl=g.pend.lvl;g.pend=null;g.phase='play';fx(g,{t:'say',s,x:pick(['Desce!','Cai dentro!','Tá aceito, sô!'])});return true;
 }
 function tenReply(g,s,y){
-  if(g.phase!=='ten'||team(s)!==g.ten)return false;
+  if(g.phase!=='ten'||s!==decide(g))return false;
   if(y){g.lvl=1;g.phase='play';fx(g,{t:'say',s,x:'Bora jogar!'})}
   else{fx(g,{t:'say',s,x:'Essa não dá...'});endHand(g,1-g.ten,VAL[0],'run')}
   return true;
-}
-/* mão de onze: cada pessoa da dupla vota; robô ou quem caiu acompanha o parceiro */
-function vote(g,s,y){if(g.phase!=='ten'||team(s)!==g.ten)return false;(g.votes||={})[s]=y?1:0;return true}
-function tally(g,h){
-  if(h.every(s=>g.votes[s]===g.votes[h[0]]))return tenReply(g,h[0],!!g.votes[h[0]]);
-  g.votes={};fx(g,{t:'split'});
 }
 /* passos automáticos: [espera em ms, função] */
 const isBot=(g,s)=>{const p=g.seats[s];return !p||p.bot||p.off};
@@ -226,8 +222,9 @@ function auto(g){
     const t=g.score.findIndex(x=>x>=12);
     if(t>=0){g.wins[t]++;g.phase='match';g.res={t}}else deal(g)}];
   if(g.phase==='play'&&isBot(g,g.turn))return[900+Math.random()*900,()=>botPlay(g,g.turn)];
-  if(g.phase==='reply'){const ts=teamSeats(g,1-team(g.pend.by));if(ts.every(s=>isBot(g,s)))return[1900,()=>botReply(g,(g.pend.by+1)%g.n)]}
-  if(g.phase==='ten'){const ts=teamSeats(g,g.ten),h=ts.filter(s=>!isBot(g,s));if(h.length&&h.every(s=>g.votes?.[s]!==undefined))return[600,()=>tally(g,h)];if(ts.every(s=>isBot(g,s)))return[1800,()=>tenReply(g,ts[0],Math.max(...ts.map(s=>power(g,s)))>.45)]}
+  const d=decide(g);
+  if(g.phase==='reply'&&isBot(g,d))return[1900,()=>botReply(g,d)];
+  if(g.phase==='ten'&&isBot(g,d))return[1800,()=>tenReply(g,d,Math.max(...teamSeats(g,g.ten).map(s=>power(g,s)))>.45)];
   return null;
 }
 function power(g,s){
@@ -261,7 +258,7 @@ function act(g,cid,a,host){
   switch(a.t){
     case'sit':{ if(p&&!p.bot)return false;
       if(!a.extra){if(g.phase==='lobby')g.seats.forEach((q,i)=>{if(q&&!q.bot&&q.id===cid&&!q.extra)g.seats[i]=null});else if(g.seats.some(q=>q&&!q.bot&&q.id===cid))return false}
-      const used=g.seats.filter((q,i)=>q&&i!==s).map(q=>q.av);if(used.includes(av))av=[0,1,2,3,4,5].find(x=>!used.includes(x));if(g.votes)delete g.votes[s];g.seats[s]={name:nm,av,id:cid,extra:a.extra?1:0};return true}
+      const used=g.seats.filter((q,i)=>q&&i!==s).map(q=>q.av);if(used.includes(av))av=[0,1,2,3,4,5].find(x=>!used.includes(x));g.seats[s]={name:nm,av,id:cid,extra:a.extra?1:0};return true}
     case'up':{ if(!(own||host&&p))return false;g.seats[s]=g.phase==='lobby'?null:bot(g,s);return true}
     case'bot': if(!host||p)return false;g.seats[s]=bot(g,s);return true;
     case'mode': if(!host||g.phase!=='lobby'||![2,4].includes(a.n))return false;g.n=a.n;if(a.n===2)g.seats[2]=g.seats[3]=null;return true;
@@ -272,7 +269,7 @@ function act(g,cid,a,host){
     case'play':return own&&play(g,s,g.iron?g.hands[s][a.k|0]:a.c,!!a.cov);
     case'raise':return own&&raise(g,s);
     case'reply':return own&&reply(g,s,a.r);
-    case'ten':return own&&vote(g,s,!!a.y);
+    case'ten':return own&&tenReply(g,s,!!a.y);
     case'say':if(!own||!FALAS[a.k])return false;fx(g,{t:'say',s,x:FALAS[a.k]});return'soft';
   }
   return false;
@@ -287,7 +284,7 @@ function viewFor(g,cid){
   const mine=[];g.seats.forEach((p,i)=>{if(i<g.n&&p&&!p.bot&&p.id===cid)mine.push(i)});
   const see=s=>!g.iron&&mine.includes(s)||g.phase==='ten'&&mine.some(m=>team(m)===g.ten&&team(s)===g.ten);
   const {next,...r}=g;
-  return{...r,mine,votes:mine.some(m=>team(m)===g.ten)?g.votes||{}:{},seats:g.seats.map(p=>p&&{name:p.name,av:p.av,bot:p.bot?1:0,off:p.off?1:0}),
+  return{...r,mine,seats:g.seats.map(p=>p&&{name:p.name,av:p.av,bot:p.bot?1:0,off:p.off?1:0}),
     hands:g.hands.map((h,s)=>see(s)?h:h.length),plays:g.plays.map(p=>p.cov?{s:p.s,cov:1}:p)};
 }
 </script>
@@ -463,7 +460,7 @@ const playXY=s=>{const[x,y]=DIR[rel(s)];return[L.cx+x*L.T*.23,L.cy+y*L.T*.165-L.
 addEventListener('resize',()=>{if(V){layout();draw(true)}});
 
 /* ---------- mostrar ---------- */
-const needed=v=>v.phase==='play'?[v.turn]:v.phase==='reply'?[0,1,2,3].filter(s=>s<v.n&&team(s)!==team(v.pend.by)):v.phase==='ten'?[0,1,2,3].filter(s=>s<v.n&&team(s)===v.ten&&v.votes?.[s]===undefined):[];
+const needed=v=>v.phase==='play'?[v.turn]:decide(v)>=0?[decide(v)]:[];
 function show(v){
   P=V;V=v;if($('game').hidden)return;
   draw(!P||(P.phase==='lobby')!==(v.phase==='lobby')||P.n!==v.n);
@@ -488,7 +485,7 @@ function drawHud(){
 }
 function drawSeats(){
   $('seats').innerHTML=V.seats.slice(0,V.n).map((p,s)=>{
-    const[x,y]=seatXY(s),r=rel(s),act=V.phase==='play'&&V.turn===s||V.phase==='reply'&&team(s)!==team(V.pend.by)||V.phase==='ten'&&team(s)===V.ten&&V.votes?.[s]===undefined,n=Array.isArray(V.hands[s])?V.hands[s].length:V.hands[s];
+    const[x,y]=seatXY(s),r=rel(s),act=V.phase==='play'&&V.turn===s||s===decide(V),n=Array.isArray(V.hands[s])?V.hands[s].length:V.hands[s];
     const [dx,dy]=DIR[r];const mp=['','left:-24px;top:-66px','left:44px;top:-14px','left:-12px;top:-66px'][r];
     return `<div class="seat ${act?'turn':''} ${p?.off?'off':''}" style="left:${x}px;top:${y}px;--c:var(--t${team(s)})"><div class="chair" style="background:var(--c);transform:translate(${dx*14}px,${dy*14}px)"></div>${p?`<button class="av" data-s="${s}" aria-label="${esc(p.name)}">${face(p.av)}</button><div class="nm"><span>${esc(p.name)}${p.off?' (caiu)':''}</span></div>`:`<button class="sit" data-s="${s}">Sentar aqui</button>`}${r&&n&&V.phase!=='lobby'?`<div class="mini ${cangada(V)?'st':''}" style="${mp}">${'<i></i>'.repeat(n)}</div>`:''}</div>`}).join('');
 }
@@ -548,10 +545,10 @@ function drawHand(dealt){
   else if(V.phase==='play'&&cangada(V))m=V.turn===cur?(c.length===2?'Sua vez: mostra a carta de baixo':'Sua vez: mostra a última carta'):'Vez de '+w+' mostrar';
   else if(V.phase==='play'&&V.iron)m=V.turn===cur?'Sua vez: escolhe uma na sorte':'Vez de '+w;
   else if(V.phase==='play')m=V.turn===cur?(cover?'Escolha a carta pra jogar virada':'Sua vez, escolhe a carta'):'Vez de '+w;
-  else if(V.phase==='reply')m=V.seats[V.pend.by].name+' pediu '+CALL[V.pend.lvl].toLowerCase();
+  else if(V.phase==='reply')m=V.seats[V.pend.by].name+' pediu '+CALL[V.pend.lvl].toLowerCase()+', '+(cur===decide(V)?'você decide':V.seats[decide(V)].name+' decide');
   else if(V.phase==='trick')m=V.win<0?'Cangou!':V.seats[V.win].name+' levou essa';
   else if(V.phase==='deal')m=V.iron?'Mão de ferro: quem ganhar leva o jogo':V.ten>=0?'Mão de onze!':V.seats[V.first].name+' começa';
-  else if(V.phase==='ten')m='Mão de onze: a dupla decide se joga';
+  else if(V.phase==='ten')m='Mão de onze: '+(cur===decide(V)?'você decide':V.seats[decide(V)].name+' decide');
   t.textContent=m;t.hidden=!m;
 }
 $('hand').onclick=e=>{const b=e.target.closest('button');if(!b||V.phase!=='play'||V.turn!==cur)return;const r=b.getBoundingClientRect();lastTap=[r.left+r.width/2,r.top+r.height/2];const cv=cover;cover=false;send({t:'play',s:cur,c:b.dataset.c,k:+b.dataset.k||0,cov:cv})};
@@ -578,10 +575,10 @@ function drawPanel(){
      +`<div class="row">${code?`<button class="btn wht" data-p="copy">${url?'Copiar link':'Copiar código'}</button>`:''}${isHost?`<button class="btn wht" data-p="mode">${V.n===4?'Mudar pra 2 jogadores':'Mudar pra 4 jogadores'}</button>`:''}</div>`
      +(isHost?`<button class="btn wht" data-p="deck">Baralho ${V.full?'cheio':'vazio'} (trocar)</button>`:`<p>Baralho ${V.full?'cheio':'vazio'}</p>`)
      +(isHost?`<button class="btn red big" data-p="start" ${n?'':'disabled'}>${V.seats.slice(0,V.n).some(p=>!p)?'Começar com robôs':'Começar!'}</button>`:'<p>Quem criou a mesa dá a largada.</p>')+'</div>';
-  }else if(!curtain&&V.phase==='reply'&&cur!==null&&team(cur)!==team(V.pend.by)){
+  }else if(!curtain&&V.phase==='reply'&&cur!==null&&cur===decide(V)){
     const l=V.pend.lvl;h=`<div class="panel" style="${up}"><h2>${CALL[l]}! Vai encarar?</h2><p>Aceitou, vale ${VAL[l]}. Correu, perde ${VAL[V.lvl]}.</p><div class="row"><button class="btn grn" data-p="y">Aceitar<kbd>A</kbd></button><button class="btn wht" data-p="n">Correr<kbd>C</kbd></button>${l<4?`<button class="btn red" data-p="r">${CALL[l+1]}!</button>`:''}</div></div>`;
   }else if(!curtain&&V.phase==='ten'&&cur!==null&&team(cur)===V.ten){
-    const pt=V.n===4?(cur+2)%4:-1,pp=V.seats[pt],my=V.votes?.[cur],pv=V.votes?.[pt],hum=pp&&!pp.bot&&!pp.off,b=(k,y,c,t)=>`<button class="btn ${c}" data-p="${k}" aria-pressed="${my===y}" ${my===y?'style="outline:4px solid var(--ink);outline-offset:2px"':''}>${my===y?'Você: ':''}${t}<kbd>${k==='ty'?'A':'C'}</kbd></button>`;h=`<div class="panel" style="${up}"><h2>Mão de onze</h2><p>Jogou, vale 3. Correu, eles ganham 1.</p>${pt>=0&&Array.isArray(V.hands[pt])?`<p>Cartas de ${esc(V.seats[pt].name)}</p><div class="pair">${V.hands[pt].map(c=>card(c)).join('')}</div>`:''}${hum?`<p>${pv===undefined?(my===undefined?'Os dois têm que escolher igual.':'Esperando '+esc(pp.name)+' confirmar…'):esc(pp.name)+' quer '+(pv?'jogar':'correr')+'. E você?'}</p>`:''}<div class="row">${b('ty',1,'grn','Jogar')}${b('tn',0,'wht','Correr')}</div></div>`;
+    const pt=V.n===4?(cur+2)%4:-1,d=decide(V);h=`<div class="panel" style="${up}"><h2>Mão de onze</h2><p>Jogou, vale 3. Correu, eles ganham 1.</p>${pt>=0&&Array.isArray(V.hands[pt])?`<p>Cartas de ${esc(V.seats[pt].name)}</p><div class="pair">${V.hands[pt].map(c=>card(c)).join('')}</div>`:''}${d===cur?'<div class="row"><button class="btn grn" data-p="ty">Jogar<kbd>A</kbd></button><button class="btn wht" data-p="tn">Correr<kbd>C</kbd></button></div>':`<p>${esc(V.seats[d].name)} decide se joga.</p>`}</div>`;
   }else if(phrases&&cur!==null&&!curtain)h=`<div class="panel" style="bottom:70px"><div class="row" style="flex-wrap:wrap;gap:8px">${FALAS.map((f,i)=>`<button class="btn wht" style="flex:1 1 44%" data-p="s${i}">${f}</button>`).join('')}</div></div>`;
   if(h===pk)return;pk=h;el.innerHTML=h;if(h&&el.firstChild.style.bottom)anim(el.firstChild,[{transform:'translateY(40px) scale(.8)',opacity:0},{}],{duration:220,easing:'cubic-bezier(.3,1.6,.5,1)'});
 }
@@ -619,7 +616,6 @@ function events(){
     if(e.t==='say'){bubble(e.s,e.x);tone(420,0,.07,'square',.05);tone(560,.07,.08,'square',.05)}
     if(e.t==='call'){bubble(e.s,e.x);shout(CALL[e.l]+'!','vale '+VAL[e.l],`var(--t${team(e.s)})`,1300);S.call();shake(8)}
     if(e.t==='canga'){shout('CANGOU!',V.iron?'escolhe outra no escuro':V.tricks.length<2?'menor em cima da maior':'vale a última carta','#6b3fa0',1300);S.slam()}
-    if(e.t==='split'){shout('EITA!','a dupla não combinou','#6b3fa0',1300);S.bad()}
     if(e.t==='zap')setTimeout(()=>shout('ZAP!','',`var(--t${team(e.s)})`,900),V.iron?900:560)
     if(e.t==='iron'){shout('FERRO!','11 a 11, tudo no escuro','#3a3f47',2000);S.call();shake(9)}}
   if(V.phase==='hand'&&P?.phase!=='hand'){const r=V.res,my=team(base()),ok=r.t===my,sp=!V.mine.length;
@@ -633,7 +629,7 @@ function menu(){
   o.push(['Sair da mesa','red',leave]);ask(code?'Mesa '+code:'Truco mineiro',o);
 }
 function leave(){if(!isHost)V.mine.forEach(s=>net?.send({t:'up',s}));else LS.set('table',null);clearTimeout(timer);setTimeout(()=>{net?.close();location.reload()},400);}
-function rules(){modal(`<h2>Regras da mesa</h2><p><b>Da mais forte pra mais fraca:</b></p><div class="ord">${['4c','7h','As','7d','3s','2s','Ah','Ks','Js','Qs',...(V.full?['7s','6s','5s','4s']:[])].map(c=>card(c)).join('')}</div><p>As quatro primeiras são as manilhas, sempre as mesmas. Nas outras o naipe não conta. ${V.full?'Baralho cheio: 40 cartas.':'Baralho vazio: sem 4, 5, 6 e 7, só ficam os que são manilha.'}</p><ul><li>Melhor de três rodadas. A mão vale 1, com canga ou sem, e o jogo vai até 12.</li><li>Truco vale 3, seis vale 6, nove vale 9, doze vale 12. Quem corre entrega o valor anterior.</li><li><b>Canga:</b> empatou a primeira, todo mundo põe a carta menor em cima da maior. Quem jogou a carta que empatou mostra a de baixo primeiro, e segue a roda. A maior leva a mão, e cada um pode pedir truco na sua vez.</li><li>Cangou de novo, vale a carta que sobrou. Tudo empatado, ninguém marca.</li><li>Se alguém já levou a primeira e empata depois, ganha quem levou a primeira.</li><li>Da segunda rodada em diante dá pra esconder a carta: ela vai virada e perde de qualquer uma.</li><li>Mão de onze: com 11 pontos, a dupla vê as cartas do parceiro e escolhe. Os dois têm que confirmar a mesma coisa. Jogar vale 3, correr dá 1 pros outros. Não tem truco.</li><li><b>Mão de ferro:</b> onze a onze, ninguém vê carta nenhuma, nem as próprias. Ficam todas viradas pra baixo, cada um escolhe uma na sorte e ela vira na mesa. Sem truco. Quem ganhar a mão leva o jogo.</li></ul><button class="btn red" data-i="x">Entendi</button>`,closeM)}
+function rules(){modal(`<h2>Regras da mesa</h2><p><b>Da mais forte pra mais fraca:</b></p><div class="ord">${['4c','7h','As','7d','3s','2s','Ah','Ks','Js','Qs',...(V.full?['7s','6s','5s','4s']:[])].map(c=>card(c)).join('')}</div><p>As quatro primeiras são as manilhas, sempre as mesmas. Nas outras o naipe não conta. ${V.full?'Baralho cheio: 40 cartas.':'Baralho vazio: sem 4, 5, 6 e 7, só ficam os que são manilha.'}</p><ul><li>Melhor de três rodadas. A mão vale 1, com canga ou sem, e o jogo vai até 12.</li><li>Truco vale 3, seis vale 6, nove vale 9, doze vale 12. Quem decide é o próximo depois de quem pediu, sozinho. Quem corre entrega o valor anterior.</li><li><b>Canga:</b> empatou a primeira, todo mundo põe a carta menor em cima da maior. Quem jogou a carta que empatou mostra a de baixo primeiro, e segue a roda. A maior leva a mão, e cada um pode pedir truco na sua vez.</li><li>Cangou de novo, vale a carta que sobrou. Tudo empatado, ninguém marca.</li><li>Se alguém já levou a primeira e empata depois, ganha quem levou a primeira.</li><li>Da segunda rodada em diante dá pra esconder a carta: ela vai virada e perde de qualquer uma.</li><li>Mão de onze: com 11 pontos, a dupla vê as cartas do parceiro e o primeiro dela a jogar decide. Jogar vale 3, correr dá 1 pros outros. Não tem truco.</li><li><b>Mão de ferro:</b> onze a onze, ninguém vê carta nenhuma, nem as próprias. Ficam todas viradas pra baixo, cada um escolhe uma na sorte e ela vira na mesa. Sem truco. Quem ganhar a mão leva o jogo.</li></ul><button class="btn red" data-i="x">Entendi</button>`,closeM)}
 window.__t=()=>({V,G,cur,curtain});
 }
 </script>
