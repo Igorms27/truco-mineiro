@@ -40,6 +40,7 @@ input{width:100%;height:50px;border:3px solid var(--ink);border-radius:14px;back
 .avs button{padding:0;background:none;border-radius:50%;min-height:0;aspect-ratio:1;opacity:.6;transition:.15s}
 .avs button[aria-pressed=true]{opacity:1;transform:scale(1.14);box-shadow:0 0 0 4px var(--red)}
 .avs svg{width:100%;display:block}
+#lob .avs{gap:8px}#lob .avs button{opacity:1}#lob .avs button:disabled{opacity:.28;filter:grayscale(1);cursor:not-allowed}
 .row{display:flex;gap:10px}.row>*{flex:1}
 label{font-weight:700;display:grid;gap:4px}
 .msg{text-align:center;font-weight:700;color:#8d160c;min-height:0}
@@ -261,6 +262,7 @@ function act(g,cid,a,host){
     case'sit':{ if(p&&!p.bot)return false;
       if(!a.extra){if(g.phase==='lobby')g.seats.forEach((q,i)=>{if(q&&!q.bot&&q.id===cid&&!q.extra)g.seats[i]=null});else if(g.seats.some(q=>q&&!q.bot&&q.id===cid))return false}
       const used=g.seats.filter((q,i)=>q&&i!==s).map(q=>q.av);if(used.includes(av))av=[0,1,2,3,4,5].find(x=>!used.includes(x));g.seats[s]={name:nm,av,id:cid,extra:a.extra?1:0};return true}
+    case'av': if(!own||g.phase!=='lobby'||g.seats.some((q,i)=>q&&i!==s&&q.av===av))return false;p.av=av;return true; // bicho não repete
     case'up':{ if(!(own||host&&p))return false;g.seats[s]=g.phase==='lobby'?null:bot(g,s);return true}
     case'bot': if(!host||p)return false;g.seats[s]=bot(g,s);return true;
     case'mode': if(!host||g.phase!=='lobby'||![2,4].includes(a.n))return false;g.n=a.n;if(a.n===2)g.seats[2]=g.seats[3]=null;return true;
@@ -448,7 +450,7 @@ const h0=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h0))$('code')
 /* ---------- posições ---------- */
 let L={};
 function layout(){
-  const W=innerWidth,H=innerHeight,lob=V?.phase==='lobby',big=W>=900,k=big?Math.max(1,Math.min(1.35,H/760)):1,hw=Math.min(big?140:104,W*.25,H*.16),bot=lob?(big?10:Math.min(300,H*.43)):hw*1.4+66;
+  const W=innerWidth,H=innerHeight,lob=V?.phase==='lobby',big=W>=900,k=big?Math.max(1,Math.min(1.35,H/760)):1,hw=Math.min(big?140:104,W*.25,H*.16),bot=lob?(big?10:Math.min(345,H*.49)):hw*1.4+66;
   const top=big?52*k+16:66+46,gap=lob?70*k:56*k+42,T=Math.max(170,Math.min(W-92*k,H-top-bot-gap,lob&&big?Math.min(530,W-380-150*k):big?680:520));
   L={W,H,hw,T,k,cx:lob&&big?W/2-190:W/2,cy:top+(H-top-bot-gap)/2,cw:T*.175};
   const t=$('table').style;t.width=t.height=T+'px';t.left=L.cx-T/2+'px';t.top=L.cy-T/2+'px';$('table').innerHTML||=TABLE;
@@ -594,8 +596,10 @@ let pk='';
 function drawPanel(){
   const el=$('panel'),up=`bottom:${76+L.hw*1.4}px`;let h='';
   if(V.phase==='lobby'){
+    const mySeat=V.seats[V.mine[0]],dono=BICHO.map((_,i)=>V.seats.find(q=>q&&q!==mySeat&&q.av===i)),eu=mySeat?mySeat.av:me.av;
     const n=V.mine.length,url=!inClaude&&location.protocol.startsWith('http');
     h=`<div class="panel" id="lob">${code?`<p>Código da mesa</p><div class="code">${esc(code)}</div>`:''}<p>${n?'Quem senta de frente é parceiro.':'Escolhe uma cadeira na mesa.'}</p>`
+     +`<div class="avs" role="group" aria-label="Escolha seu bicho">${BICHO.map((b,i)=>`<button data-p="b${i}" aria-pressed="${i===eu&&!dono[i]}" ${dono[i]?'disabled':''} title="${dono[i]?b+': já é de '+esc(dono[i].name):b}">${face(i)}</button>`).join('')}</div>`
      +`<div class="row">${code?`<button class="btn wht" data-p="copy">${url?'Copiar link':'Copiar código'}</button>`:''}${isHost?`<button class="btn wht" data-p="mode">${V.n===4?'Mudar pra 2 jogadores':'Mudar pra 4 jogadores'}</button>`:''}</div>`
      +(isHost?`<button class="btn wht" data-p="deck">Baralho ${V.full?'cheio':'vazio'} (trocar)</button>`:`<p>Baralho ${V.full?'cheio':'vazio'}</p>`)
      +(isHost?`<button class="btn red big" data-p="start" ${n?'':'disabled'}>${V.seats.slice(0,V.n).some(p=>!p)?'Começar com robôs':'Começar!'}</button>`:'<p>Quem criou a mesa dá a largada.</p>')+'</div>';
@@ -609,6 +613,7 @@ function drawPanel(){
   if(h===pk)return;pk=h;el.innerHTML=h;if(h&&el.firstChild.style.bottom)anim(el.firstChild,[{transform:'translateY(40px) scale(.8)',opacity:0},{}],{duration:220,easing:'cubic-bezier(.3,1.6,.5,1)'});
 }
 $('panel').onclick=async e=>{const b=e.target.closest('[data-p]');if(!b)return;const k=b.dataset.p;
+  if(/^b\d$/.test(k)){me.av=+k[1];LS.set('av',me.av);if(V.mine.length)send({t:'av',s:V.mine[0],av:me.av});return drawPanel()}
   if(k==='v')return send({t:'play',s:cur});
   if('ynr'.includes(k))return send({t:'reply',s:cur,r:k});
   if(k==='ty'||k==='tn')return send({t:'ten',s:cur,y:k==='ty'});
