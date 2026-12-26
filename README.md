@@ -18,7 +18,7 @@ A partida roda no navegador de quem criou a mesa, então essa aba precisa ficar 
 - Quem responde ao truco é o próximo depois de quem pediu, sozinho.
 - Canga: as cartas vão viradas pra mesa, a mais forte embaixo, e quem cangou revela primeiro.
 - Cada um tem 1 minuto pra escolher. Se zerar, o jogo escolhe pela pessoa.
-- Família real (rei, dama e valete): antes da primeira carta, pode mostrar pra todos e trocar as três, quantas vezes cair.
+- Família real (três figuras quaisquer: rei, dama ou valete): antes da primeira carta, pode mostrar pra todos e trocar as três, quantas vezes cair.
 - Mão de onze: a dupla vê as cartas do parceiro, e o primeiro dela a jogar decide.
 - Mão de ferro (11 a 11): tudo no escuro, escolhendo na sorte.
 
