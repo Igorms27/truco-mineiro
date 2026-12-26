@@ -25,3 +25,11 @@ A partida roda no navegador de quem criou a mesa, então essa aba precisa ficar 
 ## Código
 
 Tudo está em `index.html`: regras, desenhos e tela. A conexão entre os jogadores usa [PeerJS](https://peerjs.com).
+
+## Segurança das cartas
+
+- Cada convidado recebe só as próprias cartas. As dos outros chegam como quantidade.
+- Quem entra no lugar de um robô no meio da mão só recebe cartas na mão seguinte.
+- As cartas são sorteadas com o gerador seguro do navegador.
+- **Limite conhecido:** o navegador de quem cria a mesa dá as cartas, então essa pessoa, com conhecimento técnico, ainda consegue ver todas. Só um servidor resolve isso.
+- `peerjs.min.js` é o PeerJS 1.5.5, licença em `peerjs.LICENSE.txt`.
