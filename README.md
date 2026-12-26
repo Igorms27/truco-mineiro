@@ -21,7 +21,7 @@ A partida roda no navegador de quem criou a mesa, então essa aba precisa ficar 
 - Plateia: quem entra com a mesa cheia assiste, fecha dupla com outra pessoa e entra no lugar da dupla que perder.
 - Família real (três figuras quaisquer: rei, dama ou valete): antes da primeira carta, pode mostrar pra todos e trocar as três, quantas vezes cair.
 - Mão de onze: a dupla vê as cartas do parceiro, e o primeiro dela a jogar decide.
-- Mão de ferro (11 a 11): tudo no escuro, escolhendo na sorte.
+- Mão de ferro (11 a 11): tudo no escuro, escolhendo na sorte. No fim, aparecem as cartas de todo mundo.
 
 ## Código
 
