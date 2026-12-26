@@ -118,6 +118,13 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 #shout svg{position:absolute;inset:0;width:100%;height:100%}
 #shout b{position:relative;font:400 clamp(38px,12vw,70px)/1 Chango,sans-serif;color:#fff;text-shadow:0 5px 0 #0005;transform:rotate(-6deg);text-align:center}
 #shout small{display:block;font:800 .34em "Baloo 2",sans-serif}
+.fs{display:inline-flex;flex:none}.fs svg{width:30px;height:30px;flex:none;box-shadow:0 0 0 2px #fff}.fs svg+svg{margin-left:-8px}
+#plat{position:absolute;left:0;top:calc(100% + 10px);min-height:0;background:var(--cream);border-radius:14px;padding:6px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 3px 0 #0005;font-weight:800;font-size:15px}#plat{white-space:nowrap}#plat i{font-style:normal;display:none}#plat .fs svg{width:24px;height:24px}
+.wide #plat{position:static;order:4;align-self:start}.wide #plat i{display:inline}#plat.on{background:var(--yel);animation:bob .7s infinite alternate ease-in-out}
+.pls{display:grid;gap:8px;max-height:46vh;overflow:auto;padding:2px}.pl{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:8px 10px;text-align:left;color:var(--ink)}.pl.dupla{background:#ffe9a8}.pl b{flex:1;line-height:1.15;overflow-wrap:anywhere}.pl small{display:block;font-weight:500;opacity:.75}.pl .btn{padding:4px 12px;min-height:40px;font-size:15px;color:var(--ink)}.pl .btn.red{color:#fff}
+#acts .chip{cursor:default;font-size:15px;line-height:1.2;display:flex;align-items:center;text-align:center}
+.prox{display:flex;align-items:center;gap:12px;background:#fff2;border-radius:16px;padding:10px 16px;max-width:520px;text-align:left}.prox p{margin:0}.prox .tro{font-size:26px;min-width:1.6em;text-align:center;font-variant-numeric:tabular-nums}.win .box{text-align:left}.over{place-items:safe center!important}.win.comp{gap:10px}.win.comp h2{font-size:clamp(26px,4.4vw,38px)}.win.comp .avs2 svg{width:58px}.win.comp .big{display:none}.win.comp .box{padding:10px}.win.comp .pls{gap:6px}.win.comp .pl{padding:5px 10px}
+@media(min-width:900px){.win.comp .box{width:min(720px,100%)}.win.comp .pls{grid-template-columns:1fr 1fr}}
 .over{position:fixed;inset:0;background:#2a0703d9;z-index:40;display:grid;place-items:center;padding:16px;overflow:auto}
 .box{background:var(--cream);border-radius:22px;padding:18px;width:min(480px,100%);display:grid;gap:12px;box-shadow:0 0 0 4px var(--ink)}
 .box h2{font-size:26px;color:var(--red)}.box p{margin:0}.box ul{margin:0;padding-left:20px}
@@ -167,10 +174,10 @@ const dado=n=>{const u=new Uint32Array(1),m=4294967296-4294967296%n;do crypto.ge
 const embaralha=d=>{for(let i=d.length-1;i>0;i--){const j=dado(i+1);[d[i],d[j]]=[d[j],d[i]]}return d};
 /* baralho vazio: sem 4, 5, 6 e 7, fora as manilhas (27 cartas). cheio: 40 cartas */
 const baralho=cheio=>[...RK].flatMap(r=>[...'chsd'].map(s=>r+s)).filter(c=>cheio||MAN[c]||!'4567'.includes(c[0]));
-const novoJogo=()=>({n:4,full:0,seats:[null,null,null,null],phase:'lobby',score:[0,0],wins:[0,0],first:-1,turn:0,hands:[[],[],[],[]],plays:[],tricks:[],lvl:0,pend:null,last:-1,ten:-1,iron:false,hid:0,win:-1,res:null,fx:[],fi:0});
+const novoJogo=()=>({n:4,full:0,seats:[null,null,null,null],phase:'lobby',score:[0,0],wins:[0,0],first:-1,turn:0,hands:[[],[],[],[]],plays:[],tricks:[],lvl:0,pend:null,last:-1,ten:-1,iron:false,hid:0,win:-1,res:null,fx:[],fi:0,pl:[],pk:0,troca:null});
 const fx=(g,o)=>{g.fx.push({i:++g.fi,...o});if(g.fx.length>6)g.fx.shift()};
 function deal(g){
-  const d=embaralha(baralho(g.full));g.seats.forEach(p=>{if(p)delete p.wait});
+  const d=embaralha(baralho(g.full));g.seats.forEach(p=>{if(p)delete p.wait});g.troca=null;g.pl.filter(p=>p.off).forEach(p=>tira(g,p));
   g.first=(g.first+1)%g.n;g.turn=g.first;g.hands=[0,1,2,3].map(s=>s<g.n?d.splice(0,3):[]);g.deck=d;g.out=[];g.fam=[];g.real=-1;g.shown=null;
   g.plays=[];g.tricks=[];g.pend=null;g.last=-1;g.win=-1;g.res=null;g.hid++;
   const t=[g.score[0]===11,g.score[1]===11];g.iron=t[0]&&t[1];g.ten=g.iron?-1:t[0]?0:t[1]?1:-1;
@@ -242,10 +249,42 @@ function tenReply(g,s,y){
   else{fx(g,{t:'say',s,x:'Essa não dá...'});endHand(g,1-g.ten,VAL[0],'run')}
   return true;
 }
+/* plateia: quem assiste. par = dupla fechada, quer = quem a pessoa chamou, d = ordem em que a dupla fechou */
+const MAXPL=12;
+const assiste=(g,p)=>{if(g.pl.length<MAXPL)g.pl.push({k:++g.pk,id:p.id,name:p.name,av:p.av,par:0,quer:0,d:0,off:p.off?1:0})};
+const na=(g,k)=>g.pl.find(p=>p.k===k);
+function solta(g,p){const o=p.par&&na(g,p.par);if(o)o.par=o.d=0;p.par=p.d=0}
+function tira(g,p){solta(g,p);g.pl=g.pl.filter(q=>q!==p);g.pl.forEach(q=>{if(q.quer===p.k)q.quer=0})}
+const livres=g=>g.pl.filter(p=>!p.off&&!p.par);
+function fecha(g,a,b){a.par=b.k;b.par=a.k;a.d=b.d=++g.pk;g.pl.forEach(q=>{if([a.k,b.k].includes(q.quer))q.quer=0});a.quer=b.quer=0}
+function chama(g,a,b){
+  if(!a||!b||a===b||a.par||b.par||a.off||b.off||g.n<4)return false;
+  if(b.quer===a.k||b.id===a.id)fecha(g,a,b);else a.quer=a.quer===b.k?0:b.k;
+  return true;
+}
+/* quem entra na próxima: a primeira dupla fechada, ou os dois únicos livres. força: não decidiram a tempo, vai pela ordem de chegada */
+function proximos(g,forca){
+  if(g.n===2){const p=g.pl.find(p=>!p.off);return p?[p]:null}
+  const a=g.pl.filter(p=>p.par&&!p.off&&!na(g,p.par).off).sort((x,y)=>x.d-y.d)[0];if(a)return[a,na(g,a.par)];
+  const l=livres(g);return l.length===2||forca&&l.length>2?l.slice(0,2):null;
+}
+/* sai a dupla que perdeu, entra a da plateia e já começa outra */
+function troca(g,ns){
+  const t=1-g.res.t,ss=teamSeats(g,t),sai=ss.map(s=>g.seats[s]).filter(p=>p&&!p.bot);ns.forEach(p=>tira(g,p));ss.forEach(s=>g.seats[s]=null);
+  ss.forEach((s,i)=>{const p=ns[i],us=g.seats.filter(Boolean),av=us.some(q=>q.av===p.av)?[0,1,2,3,4,5].find(a=>!us.some(q=>q.av===a)):p.av;
+    g.seats[s]={name:p.name,av,id:p.id,extra:us.some(q=>q.id===p.id)?1:0}});
+  sai.forEach(p=>assiste(g,p));g.wins[t]=0;fx(g,{t:'troca',s:ss[0],x:ns.map(p=>p.name).join(' e ')});start(g);
+}
 /* passos automáticos: [espera em ms, função] */
 const isBot=(g,s)=>{const p=g.seats[s];return !p||p.bot||p.off||p.wait};
 const teamSeats=(g,t)=>[0,1,2,3].filter(s=>s<g.n&&team(s)===t);
 function auto(g){
+  if(g.phase==='match'){
+    const p=proximos(g),tp=p?'vai':g.n===4&&livres(g).length>2?'escolhe':'';
+    if(!tp){g.troca=null;return null}
+    const c=tp+(p?p.map(x=>x.k).join():'');if(g.troca?.c!==c)g.troca={c,t:tp,ks:p?p.map(x=>x.k):[],end:Date.now()+(p?12000:40000)};
+    return[Math.max(0,g.troca.end-Date.now()),()=>{const n=proximos(g,true);if(n)troca(g,n)}];
+  }
   if(g.phase==='flip')return[1100,()=>closeTrick(g)];
   if(g.phase==='deal')return[g.iron?3000:1500,()=>begin(g)];
   if(g.phase==='real'&&isBot(g,g.real))return[1300,()=>royal(g,g.real,true)];
@@ -306,16 +345,23 @@ function act(g,cid,a,host){
     case'sit':{ if(p&&!p.bot||a.extra&&g.phase!=='lobby')return false;
       if(!a.extra){if(g.phase==='lobby')g.seats.forEach((q,i)=>{if(q&&!q.bot&&q.id===cid&&!q.extra)g.seats[i]=null});else if(g.seats.some(q=>q&&!q.bot&&q.id===cid))return false}
       const used=g.seats.filter((q,i)=>q&&i!==s).map(q=>q.av);if(used.includes(av))av=[0,1,2,3,4,5].find(x=>!used.includes(x));g.seats[s]={name:nm,av,id:cid,extra:a.extra?1:0};
+      const e=g.pl.find(q=>q.id===cid&&(!a.extra||q.name===nm));if(e)tira(g,e);
       if(g.phase!=='lobby')g.seats[s].wait=1; // entrou no meio: só recebe cartas na próxima mão, não vê as do robô
       return true}
     case'av': if(!own||g.phase!=='lobby'||g.seats.some((q,i)=>q&&i!==s&&q.av===av))return false;p.av=av;return true; // bicho não repete
-    case'up':{ if(!(dono||host&&p))return false;g.seats[s]=g.phase==='lobby'?null:bot(g,s);return true}
+    case'up':{ if(!(dono||host&&p))return false;if(!p.bot)assiste(g,p);g.seats[s]=g.phase==='lobby'?null:bot(g,s);return true}
     case'bot': if(!host||p)return false;g.seats[s]=bot(g,s);return true;
     case'mode': if(!host||g.phase!=='lobby'||![2,4].includes(a.n))return false;g.n=a.n;if(a.n===2)g.seats[2]=g.seats[3]=null;return true;
     case'deck': if(!host||g.phase!=='lobby')return false;g.full=g.full?0:1;return true;
     case'start': if(!host||!['lobby','match'].includes(g.phase))return false;
+      if(g.phase==='match'){const n=proximos(g,true);if(n){troca(g,n);return true}}
       for(let i=0;i<g.n;i++)g.seats[i]||=bot(g,i);start(g);return true;
-    case'lobby': if(!host)return false;g.phase='lobby';g.seats.forEach(p=>{if(p)delete p.wait});g.iron=false;g.score=[0,0];g.wins=[0,0];g.plays=[];g.hands=[[],[],[],[]];g.tricks=[];g.lvl=0;g.pend=null;return true;
+    case'lobby': if(!host)return false;g.phase='lobby';g.troca=null;g.seats.forEach(p=>{if(p)delete p.wait});g.iron=false;g.score=[0,0];g.wins=[0,0];g.plays=[];g.hands=[[],[],[],[]];g.tricks=[];g.lvl=0;g.pend=null;return true;
+    case'ver': if(g.seats.some(q=>q&&!q.bot&&q.id===cid)||g.pl.some(q=>q.id===cid)||g.pl.length>=MAXPL)return false;assiste(g,{id:cid,name:nm,av});return true;
+    case'sai':{const l=g.pl.filter(q=>q.id===cid);l.forEach(q=>tira(g,q));return l.length>0}
+    case'chama':{const e=na(g,a.k);return!!e&&e.id===cid&&chama(g,e,na(g,a.p))}
+    case'recusa':{const e=na(g,a.k),o=na(g,a.p);if(!e||e.id!==cid||!o||o.quer!==e.k)return false;o.quer=0;return true}
+    case'desfaz':{const e=na(g,a.k);if(!e||e.id!==cid||!e.par)return false;solta(g,e);return true}
     case'play':return own&&play(g,s,g.iron?g.hands[s][a.k|0]:a.c,!!a.cov);
     case'raise':return own&&raise(g,s);
     case'reply':return own&&reply(g,s,a.r);
@@ -337,6 +383,8 @@ function viewFor(g,cid){
   const see=s=>!g.iron&&mine.includes(s)||g.phase==='ten'&&mine.some(m=>team(m)===g.ten&&team(s)===g.ten);
   const v={mine,espera,left:g.clk?g.clk.left:0,real:mine.includes(g.real)?g.real:-1};for(const k of PUBLICO)v[k]=g[k];
   v.seats=g.seats.map(p=>p&&{name:p.name,av:p.av,bot:p.bot?1:0,off:p.off?1:0,wait:p.wait?1:0});
+  v.pl=g.pl.filter(p=>!p.off).map(p=>({k:p.k,name:p.name,av:p.av,par:p.par,quer:p.quer,d:p.d,meu:p.id===cid?1:0}));
+  v.troca=g.phase==='match'&&g.troca?{t:g.troca.t,ks:g.troca.ks,left:Math.max(0,g.troca.end-Date.now())}:null;
   v.hands=g.hands.map((h,s)=>see(s)?h:h.length);v.plays=g.plays.map(p=>p.cov?{s:p.s,cov:1}:{s:p.s,c:p.c,cov:0});
   return v;
 }
@@ -497,7 +545,8 @@ async function joinNet(c){
 }
 /* ---------- dono da mesa ---------- */
 let timer;
-const online=(id,on)=>{let c=false;for(const p of G.seats)if(p&&!p.bot&&p.id===id&&id!==cid&&!!p.off===on){p.off=on?0:1;c=true}return c};
+const online=(id,on)=>{let c=false;for(const p of G.seats)if(p&&!p.bot&&p.id===id&&id!==cid&&!!p.off===on){p.off=on?0:1;c=true}
+  for(const p of G.pl)if(p.id===id&&id!==cid&&!!p.off===on){p.off=on?0:1;c=true}return c};
 function got(id,a){const r=act(G,id,a,id===cid);if(r==='soft')publish();else if(r)changed()}
 const LIMITE=()=>window.LIMITE||60000;
 function publish(){if(G.clk)G.clk.left=Math.max(0,G.clk.end-Date.now());cofre.por({code,G});net?.push?.();show(viewFor(G,cid))}
@@ -524,7 +573,8 @@ function named(){if(me.name)return true;hmsg('Põe seu nome aí primeiro, uai.')
 let busy=false;
 async function enter(fn,txt){if(busy)return;busy=true;hmsg(txt);try{await fn();hmsg('');$('home').hidden=true;$('game').hidden=false;layout();if(V)draw(true);try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}}catch(e){hmsg(e.message||'Deu ruim. Tenta de novo.');isHost=false;G=null;V=null}busy=false}
 async function open(c,g){isHost=true;code=c;G=g;G.clk=null;V=P=null;cur=null;seen=null;net=c?await hostNet(c):null;
-  for(const p of G.seats)if(p&&!p.bot&&p.id!==cid)p.off=1;changed()}
+  for(const p of G.seats)if(p&&!p.bot&&p.id!==cid)p.off=1;
+  G.pl||=[];G.pk||=0;G.troca=null;for(const p of G.pl)if(p.id!==cid)p.off=1;changed()}
 const newCode=()=>Array.from({length:4},()=>pick([...'ABCDEFGHJKLMNPRSTUVXZ'])).join('');
 $('bNew').onclick=()=>named()&&enter(()=>open(newCode(),novoJogo()),'Abrindo a mesa…');
 $('bSolo').onclick=()=>named()&&enter(()=>{const g=novoJogo();g.seats[0]={name:me.name.slice(0,12),av:me.av,id:cid};return open('',g)},'');
@@ -552,7 +602,7 @@ addEventListener('resize',()=>{if(V){layout();draw(true)}});
 /* ---------- mostrar ---------- */
 const needed=v=>v.phase==='play'?[v.turn]:v.phase==='real'?(v.real>=0?[v.real]:[]):decide(v)>=0?[decide(v)]:[];
 function show(v){
-  P=V;V=v;v.due=v.left?Date.now()+v.left:0;if($('game').hidden)return;
+  P=V;V=v;v.due=v.left?Date.now()+v.left:0;if(v.troca)v.troca.due=Date.now()+v.troca.left;entraPlateia();if($('game').hidden)return;
   draw(!P||(P.phase==='lobby')!==(v.phase==='lobby')||P.n!==v.n);
 }
 function draw(full){
@@ -570,22 +620,43 @@ function draw(full){
 }
 let bip=-1;
 function relogio(){
+  if(V?.troca)document.querySelectorAll('.tro').forEach(e=>e.textContent=Math.max(0,Math.ceil((V.troca.due-Date.now())/1000)));
   if(!V?.due)return;const n=Math.max(0,Math.ceil((V.due-Date.now())/1000)),q=quem(V);
   document.querySelectorAll('.clk').forEach(e=>{e.textContent=n;e.classList.toggle('fim',n<=10)});
   if(n<=10&&n>0&&n!==bip&&V.mine.includes(q))tone(n<=3?1100:800,0,.09,'square',.07);bip=n;
 }
 setInterval(relogio,250);
+/* ---------- plateia ---------- */
+let verT=0,saindo=false;
+const semLugar=()=>V&&!V.mine.length&&V.espera<0&&!V.pl.some(p=>p.meu)&&me.name&&!saindo;
+function entraPlateia(){if(verT||!semLugar())return;verT=setTimeout(()=>{verT=0;if(!semLugar())return;if(isHost||net)send({t:'ver',name:me.name,av:me.av});else entraPlateia()},500)}
+const cheia=()=>V.seats.slice(0,V.n).every(Boolean),meuPl=()=>V.pl.find(p=>p.meu&&!p.par)||V.pl.find(p=>p.meu),plK=k=>V.pl.find(p=>p.k===k);
+const olho='<svg viewBox="0 0 24 16" width="22" aria-hidden="true"><path d="M1 8q11-14 22 0-11 14-22 0z" fill="#fff" stroke="#2b120c" stroke-width="2"/><circle cx="12" cy="8" r="4" fill="#2b120c"/></svg>';
+function plLista(){
+  const eu=meuPl(),q=eu&&!eu.par&&V.n===4?eu:null,B=(t,c,a,k)=>`<button class="btn ${c}" data-pl="${a}.${k}">${t}</button>`;
+  const ds=V.pl.filter(p=>p.par&&plK(p.par)&&p.k<p.par).sort((a,b)=>a.d-b.d),ls=V.pl.filter(p=>!ds.some(d=>d===p||d.par===p.k));
+  return'<div class="pls">'+ds.map((a,i)=>{const b=plK(a.par);return`<div class="pl dupla"><span class="fs">${face(a.av)}${face(b.av)}</span><b>${esc(a.name)} e ${esc(b.name)}<small>${i?i+1+'ª dupla da fila':'próxima dupla'}</small></b>${a.meu||b.meu?B('Desfazer','wht','desfaz',a.meu?a.k:b.k):''}</div>`}).join('')
+   +ls.map((p,i)=>`<div class="pl"><span class="fs">${face(p.av)}</span><b>${esc(p.name)}<small>${p===eu?'você':V.n===2?i?i+1+'º da fila':'próximo':q&&p.quer===q.k?'te chamou!':p.quer&&plK(p.quer)?'chamou '+esc(plK(p.quer).name):'sem dupla'}</small></b>${!q||p===q?'':p.quer===q.k?B('Fechar dupla','red','chama',p.k)+B('Não','wht','recusa',p.k):q.quer===p.k?B('Cancelar','wht','chama',p.k):B('Chamar','','chama',p.k)}</div>`).join('')+'</div>';
+}
+function plClique(e){const b=e.target.closest('[data-pl]');if(!b)return false;const[t,k]=b.dataset.pl.split('.'),eu=meuPl();if(t==='desfaz')send({t,k:+k});else if(eu)send({t,k:eu.k,p:+k});return true}
+function plateia(){
+  M='pl';const el=$('modal');el.innerHTML=`<div class="over"><div class="box" role="dialog"><h2>Plateia</h2><p>${V.n===4?'Chama alguém pra fechar dupla. Acabou a partida, a primeira dupla entra no lugar de quem perdeu.':'Acabou a partida, o primeiro da fila entra no lugar de quem perdeu.'}</p>${plLista()}<button class="btn wht" data-x>Fechar</button></div></div>`;
+  el.onclick=e=>{if(!plClique(e)&&(e.target.closest('[data-x]')||e.target.classList.contains('over')))closeM()};
+}
 function drawHud(){
   const my=team(base()),spec=!V.mine.length,B=t=>`<div class="sc" style="background:var(--t${t})"><span>${spec?(t?'Verde':'Azul'):t===my?'Nós':'Eles'}${V.wins[t]?` · ${V.wins[t]} ${V.wins[t]>1?'vitórias':'vitória'}`:''}</span><b>${V.score[t]}</b><div class="beans">${Array.from({length:12},(_,i)=>`<i class="${i<V.score[t]?'on':''}"></i>`).join('')}</div></div>`;
   $('hud').innerHTML=(V.phase==='lobby'?'<div style="flex:1"></div>':B(my)+`<div id="val">vale<b>${['deal','real','show'].includes(V.phase)&&V.ten>=0||V.phase==='ten'?VAL[1]:VAL[V.lvl]}</b><div class="dots">${[0,1,2].map(i=>`<i style="${V.tricks[i]===undefined?'':'background:'+(V.tricks[i]<0?'#8b8172':`var(--t${V.tricks[i]})`)}"></i>`).join('')}</div></div>`+B(1-my))
    +`<button id="menu" aria-label="Menu"><svg width="22" height="18" viewBox="0 0 22 18"><path d="M2 2h18M2 9h18M2 16h18" stroke="#2b120c" stroke-width="3.4" stroke-linecap="round"/></svg></button>`;
+  if(V.pl.length&&(V.phase!=='lobby'||cheia())){const eu=meuPl();$('hud').insertAdjacentHTML('beforeend',`<button id="plat" class="${eu&&!eu.par&&V.pl.some(p=>p.quer===eu.k)?'on':''}" aria-label="Plateia: ${V.pl.length} assistindo">${olho}<span class="fs">${V.pl.slice(0,3).map(p=>face(p.av)).join('')}</span><b>${V.pl.length}<i> assistindo</i></b></button>`);$('plat').onclick=plateia}
   $('menu').onclick=menu;
 }
+let seatK='';
 function drawSeats(){
-  $('seats').innerHTML=V.seats.slice(0,V.n).map((p,s)=>{
+  const h=V.seats.slice(0,V.n).map((p,s)=>{
     const[x,y]=seatXY(s),r=rel(s),act=V.phase==='play'&&V.turn===s||s===decide(V),n=Array.isArray(V.hands[s])?V.hands[s].length:V.hands[s];
     const [dx,dy]=DIR[r];const mp=['','left:-24px;top:-66px','left:44px;top:-14px','left:-12px;top:-66px'][r];
     return `<div class="seat ${act?'turn':''} ${p?.off?'off':''}" style="left:${x}px;top:${y}px;--c:var(--t${team(s)})"><div class="chair" style="background:var(--c);transform:translate(${dx*14}px,${dy*14}px)"></div>${p?`<button class="av" data-s="${s}" aria-label="${esc(p.name)}">${face(p.av)}</button><div class="nm"><span><em>${esc(p.name)}${p.off?' (caiu)':p.wait?' (entrando)':''}</em>${V.due&&quem(V)===s?'<b class="clk"></b>':''}</span></div>`:`<button class="sit" data-s="${s}">Sentar aqui</button>`}${r&&n&&V.phase!=='lobby'&&!pilha(V)?`<div class="mini" style="${mp}">${'<i></i>'.repeat(n)}</div>`:''}</div>`}).join('');
+  if(h!==seatK){seatK=h;$('seats').innerHTML=h} // só redesenha se mudou, pra não engolir clique
 }
 $('seats').onclick=e=>{const b=e.target.closest('[data-s]');if(b)tapSeat(+b.dataset.s)};
 const sit=(s,o={})=>send({t:'sit',s,name:me.name,av:me.av,...o});
@@ -606,7 +677,7 @@ function addLocal(s){
 }
 let M=null;
 function modal(h,on){M=1;$('modal').innerHTML=`<div class="over"><div class="box" role="dialog">${h}</div></div>`;$('modal').onclick=e=>{const b=e.target.closest('[data-i]');if(b)on(b)}}
-function closeM(){M=null;$('modal').innerHTML='';drawModal()}
+function closeM(){M=null;matchSig='';$('modal').innerHTML='';drawModal()}
 
 /* cartas da canga viradas na mesa: a primeira de cada pilha é a mais forte, embaixo */
 const pilha=v=>!v.iron&&v.tricks[0]===-1&&!['lobby','match','deal'].includes(v.phase)&&!(v.phase==='trick'&&v.tricks.length===1);
@@ -678,12 +749,16 @@ function drawHand(dealt){
   t.textContent=m;t.hidden=!m;if(m&&V.due)t.insertAdjacentHTML('beforeend','<b class="clk"></b>');
 }
 $('hand').onclick=e=>{const b=e.target.closest('button');if(!b||V.phase!=='play'||V.turn!==cur||pilha(V))return;const r=b.getBoundingClientRect();lastTap=[r.left+r.width/2,r.top+r.height/2];const cv=cover;cover=false;send({t:'play',s:cur,c:b.dataset.c,k:+b.dataset.k||0,cov:cv})};
+function assistindo(){
+  const eu=meuPl(),d=eu?.par&&plK(eu.par),robo=V.seats.slice(0,V.n).some(p=>p?.bot),t=V.espera>=0?'Você entra na próxima mão.':d?`Sua dupla: ${esc(d.name)}. Vocês entram no lugar de quem perder.`:robo?'Assistindo. Clica num robô pra entrar no lugar dele.':V.n===2?'Assistindo. Quem perder dá o lugar.':V.pl.length>1?'Assistindo. Monta sua dupla pra entrar na próxima.':'Assistindo. Com mais um na plateia, vocês entram na próxima.';
+  return`<span class="btn wht chip">${t}</span>${V.espera<0&&V.n===4&&V.pl.length>1?`<button class="btn red" data-a="pl">${d?'Ver plateia':'Montar dupla'}</button>`:''}`;
+}
 function drawActs(){
-  const a=$('acts');if(V.phase==='lobby'||!V.mine.length||curtain||cur===null){a.innerHTML=V.phase!=='lobby'&&!V.mine.length?`<span class="btn wht">${V.espera>=0?'Você entra na próxima mão.':'Assistindo. Clica num robô pra entrar no lugar dele.'}</span>`:'';return}
+  const a=$('acts');if(V.phase==='lobby'||!V.mine.length||curtain||cur===null){a.innerHTML=V.phase!=='lobby'&&!V.mine.length?assistindo():'';return}
   const cr=canRaise(V,cur);
   a.innerHTML=`<button class="btn wht" data-a="say">Falar<kbd>F</kbd></button><button class="btn red truco" data-a="raise" ${cr?'':'disabled'}>${CALL[Math.min(4,V.lvl+1)]}!<kbd>T</kbd></button>${pilha(V)?`<button class="btn wht" data-a="ver" title="Só você vê a sua mão" ${V.phase==='canga'?'disabled':''}>${vendo()||V.phase==='canga'&&V.mine.length===1?'Esconder mão':'Ver mão'}<kbd>E</kbd></button>`:`<button class="btn wht ${cover?'on':''}" data-a="cov" aria-pressed="${cover}" ${canCover(V)&&V.turn===cur?'':'disabled'}>Esconder<kbd>E</kbd></button>`}`;
 }
-$('acts').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='raise')send({t:'raise',s:cur});if(a==='cov'){cover=!cover;drawHand();drawActs()}if(a==='ver'){espia=!vendo();drawHand();drawActs();drawPanel()}if(a==='say'){phrases=!phrases;drawPanel()}};
+$('acts').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='pl')return plateia();if(a==='raise')send({t:'raise',s:cur});if(a==='cov'){cover=!cover;drawHand();drawActs()}if(a==='ver'){espia=!vendo();drawHand();drawActs();drawPanel()}if(a==='say'){phrases=!phrases;drawPanel()}};
 addEventListener('keydown',e=>{ // atalhos: 1 2 3 joga, T truco, E esconde, F fala, A aceita, C corre
   if(!V||$('game').hidden||e.target.matches('input')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   const k=e.key.toLowerCase();if(k==='escape'){if(M)closeM();else if(phrases){phrases=false;drawPanel()}return}
@@ -699,7 +774,7 @@ function drawPanel(){
   if(V.phase==='lobby'){
     const mySeat=V.seats[V.mine[0]],dono=BICHO.map((_,i)=>V.seats.find(q=>q&&q!==mySeat&&q.av===i)),eu=mySeat?mySeat.av:me.av;
     const n=V.mine.length,url=!inClaude&&location.protocol.startsWith('http');
-    h=`<div class="panel" id="lob">${code?`<p>Código da mesa</p><div class="code">${esc(code)}</div>`:''}<p>${n?'Quem senta de frente é parceiro.':'Escolhe uma cadeira na mesa.'}</p>`
+    h=`<div class="panel" id="lob">${code?`<p>Código da mesa</p><div class="code">${esc(code)}</div>`:''}<p>${n?'Quem senta de frente é parceiro.':cheia()?'Mesa cheia! Você assiste e entra no lugar de quem perder.':'Escolhe uma cadeira na mesa.'}</p>`
      +`<div class="avs" role="group" aria-label="Escolha seu bicho">${BICHO.map((b,i)=>`<button data-p="b${i}" aria-pressed="${i===eu&&!dono[i]}" ${dono[i]?'disabled':''} title="${dono[i]?b+': já é de '+esc(dono[i].name):b}">${face(i)}</button>`).join('')}</div>`
      +`<div class="row">${code?`<button class="btn wht" data-p="copy">${url?'Copiar link':'Copiar código'}</button>`:''}${isHost?`<button class="btn wht" data-p="mode">${V.n===4?'Mudar pra 2 jogadores':'Mudar pra 4 jogadores'}</button>`:''}</div>`
      +(isHost?`<button class="btn wht" data-p="deck">Baralho ${V.full?'cheio':'vazio'} (trocar)</button>`:`<p>Baralho ${V.full?'cheio':'vazio'}</p>`)
@@ -716,9 +791,11 @@ function drawPanel(){
     const ld=lado(),mini=ld&&ld.w<230;
     h=`<div class="panel ${mini?'mini':''}" id="rev" style="bottom:${ld?74:82+L.hw*.2}px${ld?`;left:${ld.p}px;width:${ld.w}px`:''}"><p>${mini?'Sua vez!':(V.plays.length?'Sua vez!':'Você cangou, começa por você!')+' '+(V.hands[cur].length>1?'A mais forte tá embaixo.':'É a sua última carta.')}</p><button class="btn red" data-p="v">REVELAR<kbd>R</kbd></button></div>`;
   }else if(phrases&&cur!==null&&!curtain)h=`<div class="panel" style="bottom:70px"><div class="row" style="flex-wrap:wrap;gap:8px">${FALAS.map((f,i)=>`<button class="btn wht" style="flex:1 1 44%" data-p="s${i}">${f}</button>`).join('')}</div></div>`;
+  if(!h&&!V.mine.length&&V.phase!=='match'){const eu=meuPl(),o=eu&&!eu.par&&V.pl.find(p=>p.quer===eu.k);
+    if(o)h=`<div class="panel" style="bottom:78px"><h2>${esc(o.name)} te chamou!</h2><p>Fecha dupla pra entrar na próxima?</p><div class="row"><button class="btn red" data-pl="chama.${o.k}">Fechar dupla</button><button class="btn wht" data-pl="recusa.${o.k}">Agora não</button></div></div>`}
   if(h===pk)return;pk=h;el.innerHTML=h;if(h&&(el.firstChild.style.bottom||el.firstChild.id==='royal'))anim(el.firstChild,[{transform:'translateY(40px) scale(.8)',opacity:0},{}],{duration:220,easing:'cubic-bezier(.3,1.6,.5,1)'});
 }
-$('panel').onclick=async e=>{const b=e.target.closest('[data-p]');if(!b)return;const k=b.dataset.p;
+$('panel').onclick=async e=>{if(plClique(e))return;const b=e.target.closest('[data-p]');if(!b)return;const k=b.dataset.p;
   if(/^b\d$/.test(k)){me.av=+k[1];LS.set('av',me.av);if(V.mine.length)send({t:'av',s:V.mine[0],av:me.av});return drawPanel()}
   if(k==='ry'||k==='rn')return send({t:'real',s:cur,y:k==='ry'});
   if(k==='v')return send({t:'play',s:cur});
@@ -731,14 +808,19 @@ $('panel').onclick=async e=>{const b=e.target.closest('[data-p]');if(!b)return;c
   if(k==='copy'){const x=!inClaude&&location.protocol.startsWith('http')?location.href.split('#')[0]+'#'+code:code;try{await navigator.clipboard.writeText(x);b.textContent='Copiado!'}catch{b.textContent=code}}
 };
 let matchShown=0;
+let matchSig='';
 function drawModal(){
-  if(V.phase!=='match')matchShown=0;
+  if(V.phase!=='match'){matchShown=0;matchSig=''}
+  if(M==='pl'){if(V.pl.length&&(V.phase!=='match'||matchShown))return plateia();M=null}
   if(M)return;const el=$('modal');
   if(curtain&&cur!==null){const p=V.seats[cur];el.innerHTML=`<div class="over"><div class="win"><div class="avs2">${face(p.av)}</div><h2>Passa pra ${esc(p.name)}</h2><p>Os outros, sem olhar!</p><button class="btn" data-go>Sou eu, mostra as cartas</button></div></div>`;el.onclick=e=>{if(e.target.closest('[data-go]')){curtain=false;el.innerHTML='';draw(false)}};return}
-  if(V.phase==='match'){if(matchShown)return;matchShown=1;const t=V.res.t,ok=!V.mine.length||V.mine.some(s=>team(s)===t);
-    el.innerHTML=`<div class="over"><div class="win"><div class="avs2">${teamSeats(V,t).map(s=>face(V.seats[s].av)).join('')}</div><h2>${teamSeats(V,t).map(s=>esc(V.seats[s].name)).join(' e ')}<br>${V.n===4?'ganharam!':'ganhou!'}</h2><p class="big">${V.score[t]} a ${V.score[1-t]}</p>${isHost?'<button class="btn" data-r="start">Revanche!</button><button class="btn wht" data-r="lobby">Trocar as cadeiras</button>':'<p>Esperando a revanche…</p>'}</div></div>`;
-    el.onclick=e=>{const r=e.target.closest('[data-r]')?.dataset.r;if(r){el.innerHTML='';matchShown=0;send({t:r})}};
-    ok?S.win():S.bad();if(ok)confetti();return}
+  if(V.phase==='match'){
+    const t=V.res.t,ok=!V.mine.length||V.mine.some(s=>team(s)===t),T=V.troca,nomes=a=>a.map(p=>esc(p.name)).join(' e '),pe=teamSeats(V,1-t).map(s=>V.seats[s]),ns=T?T.ks.map(plK).filter(Boolean):[],eu=meuPl();
+    const prox=!T?'':T.t==='vai'?`<div class="prox"><span class="fs">${ns.map(p=>face(p.av)).join('')}</span><p><b>${nomes(ns)}</b> ${ns.length>1?'entram':'entra'} no lugar de ${nomes(pe)}</p><b class="tro"></b></div>`
+     :`<div class="prox"><p>${eu?'Escolham entre vocês a próxima dupla. Se não decidirem, vai por ordem de chegada.':'A plateia tá escolhendo a próxima dupla.'}</p><b class="tro"></b></div>${eu?`<div class="box">${plLista()}</div>`:''}`;
+    const h=`<div class="over"><div class="win ${T?.t==='escolhe'&&eu?'comp':''}"><div class="avs2">${teamSeats(V,t).map(s=>face(V.seats[s].av)).join('')}</div><h2>${nomes(teamSeats(V,t).map(s=>V.seats[s]))}<br>${V.n===4?'ganharam!':'ganhou!'}</h2><p class="big">${V.score[t]} a ${V.score[1-t]}</p>${prox}${isHost?`<button class="btn" data-r="start">${T?'Começar agora':'Revanche!'}</button><button class="btn wht" data-r="lobby">Trocar as cadeiras</button>`:T?'':'<p>Esperando a revanche…</p>'}</div></div>`;
+    if(h!==matchSig){matchSig=h;el.innerHTML=h;el.onclick=e=>{if(plClique(e))return;const r=e.target.closest('[data-r]')?.dataset.r;if(r)send({t:r})}}
+    if(!matchShown){matchShown=1;ok?S.win():S.bad();if(ok)confetti()}return}
   el.innerHTML='';
 }
 function confetti(){if(still)return;for(let i=0;i<70;i++){const d=document.createElement('i');d.className='conf';d.style.cssText=`left:${Math.random()*100}%;background:${pick(['#ffc41f','#1b5fc2','#1c9a4d','#e2382a','#fff'])}`;document.body.append(d);d.animate([{transform:'none'},{transform:`translate(${(Math.random()-.5)*200}px,${innerHeight+60}px) rotate(${Math.random()*1400}deg)`}],{duration:2200+Math.random()*2400,delay:Math.random()*900,easing:'linear'}).finished.then(()=>d.remove(),()=>d.remove())}}
@@ -756,6 +838,7 @@ function events(){
     if(e.t==='call'){bubble(e.s,e.x);shout(CALL[e.l]+'!','vale '+VAL[e.l],`var(--t${team(e.s)})`,1300);S.call();shake(8)}
     if(e.t==='canga'){shout('CANGOU!',V.iron?'escolhe outra no escuro':V.tricks.length<2?'a mais forte embaixo':'vale a última carta','#6b3fa0',1300);S.slam()}
     if(e.t==='zap')setTimeout(()=>shout('ZAP!','',`var(--t${team(e.s)})`,900),V.iron||pilha(V)?900:560)
+    if(e.t==='troca'){shout('TROCOU!',e.x+(V.n===4?' entraram':' entrou'),`var(--t${team(e.s)})`,1700);S.good()}
     if(e.t==='iron'){shout('FERRO!','11 a 11, tudo no escuro','#3a3f47',2000);S.call();shake(9)}}
   if(V.phase==='hand'&&P?.phase!=='hand'){const r=V.res,my=team(base()),ok=r.t===my,sp=!V.mine.length;
     setTimeout(()=>shout(r.t<0?'Empate!':sp?(r.t?'Verde':'Azul')+'!':ok?'Nossa!':'Deles!',r.t<0?'ninguém marca':`+${r.pts}`+(r.why==='run'?', correram':''),r.t<0?'#6b5a48':`var(--t${r.t})`,1700),450);
@@ -767,8 +850,8 @@ function menu(){
   if(isHost&&V.phase!=='lobby')o.push(['Voltar pra escolha de cadeiras','wht',()=>send({t:'lobby'})]);
   o.push(['Sair da mesa','red',leave]);ask(code?'Mesa '+code:'Truco mineiro',o);
 }
-function leave(){if(!isHost)[...V.mine,V.espera].forEach(s=>s>=0&&net?.send({t:'up',s}));else LS.set('mesa',null);clearTimeout(timer);setTimeout(()=>{net?.close();location.reload()},400);}
-function rules(){modal(`<h2>Regras da mesa</h2><p><b>Da mais forte pra mais fraca:</b></p><div class="ord">${['4c','7h','As','7d','3s','2s','Ah','Ks','Js','Qs',...(V.full?['7s','6s','5s','4s']:[])].map(c=>card(c)).join('')}</div><p>As quatro primeiras são as manilhas, sempre as mesmas. Nas outras o naipe não conta. ${V.full?'Baralho cheio: 40 cartas.':'Baralho vazio: sem 4, 5, 6 e 7, só ficam os que são manilha.'}</p><ul><li>Melhor de três rodadas. A mão vale 1, com canga ou sem, e o jogo vai até 12.</li><li>Truco vale 3, seis vale 6, nove vale 9, doze vale 12. Quem decide é o próximo depois de quem pediu, sozinho. Quem corre entrega o valor anterior.</li><li><b>Canga:</b> empatou a primeira, todo mundo põe as duas cartas viradas na mesa, a mais forte embaixo. Quem jogou a carta que empatou revela primeiro, e segue a roda. Sai sempre a mais forte. Você continua vendo a sua mão embaixo, só na sua tela. A maior leva a mão, e cada um pode pedir truco na sua vez.</li><li>Cangou de novo, vale a carta que sobrou. Tudo empatado, ninguém marca.</li><li>Se alguém já levou a primeira e empata depois, ganha quem levou a primeira.</li><li>Da segunda rodada em diante dá pra esconder a carta: ela vai virada e perde de qualquer uma.</li><li><b>Tempo:</b> cada um tem 1 minuto pra escolher. Se zerar, o jogo escolhe pela pessoa, sem pedir truco nem aumentar.</li><li><b>Família real:</b> veio só figura (rei, dama ou valete), mesmo repetida? Antes da primeira carta, dá pra mostrar pra todo mundo e trocar as três. Caiu de novo, pode trocar de novo. Não vale na mão de ferro.</li><li>Mão de onze: com 11 pontos, a dupla vê as cartas do parceiro e o primeiro dela a jogar decide. Jogar vale 3, correr dá 1 pros outros. Não tem truco.</li><li><b>Mão de ferro:</b> onze a onze, ninguém vê carta nenhuma, nem as próprias. Ficam todas viradas pra baixo, cada um escolhe uma na sorte e ela vira na mesa. Sem truco. Quem ganhar a mão leva o jogo.</li></ul><button class="btn red" data-i="x">Entendi</button>`,closeM)}
+function leave(){saindo=true;if(!isHost){[...V.mine,V.espera].forEach(s=>s>=0&&net?.send({t:'up',s}));net?.send({t:'sai'})}else LS.set('mesa',null);clearTimeout(timer);setTimeout(()=>{net?.close();location.reload()},400);}
+function rules(){modal(`<h2>Regras da mesa</h2><p><b>Da mais forte pra mais fraca:</b></p><div class="ord">${['4c','7h','As','7d','3s','2s','Ah','Ks','Js','Qs',...(V.full?['7s','6s','5s','4s']:[])].map(c=>card(c)).join('')}</div><p>As quatro primeiras são as manilhas, sempre as mesmas. Nas outras o naipe não conta. ${V.full?'Baralho cheio: 40 cartas.':'Baralho vazio: sem 4, 5, 6 e 7, só ficam os que são manilha.'}</p><ul><li>Melhor de três rodadas. A mão vale 1, com canga ou sem, e o jogo vai até 12.</li><li>Truco vale 3, seis vale 6, nove vale 9, doze vale 12. Quem decide é o próximo depois de quem pediu, sozinho. Quem corre entrega o valor anterior.</li><li><b>Canga:</b> empatou a primeira, todo mundo põe as duas cartas viradas na mesa, a mais forte embaixo. Quem jogou a carta que empatou revela primeiro, e segue a roda. Sai sempre a mais forte. Você continua vendo a sua mão embaixo, só na sua tela. A maior leva a mão, e cada um pode pedir truco na sua vez.</li><li>Cangou de novo, vale a carta que sobrou. Tudo empatado, ninguém marca.</li><li>Se alguém já levou a primeira e empata depois, ganha quem levou a primeira.</li><li>Da segunda rodada em diante dá pra esconder a carta: ela vai virada e perde de qualquer uma.</li><li><b>Plateia:</b> entrou com a mesa cheia, você assiste. Quem está na plateia se chama pra fechar dupla, e quando a partida acaba a primeira dupla entra no lugar de quem perdeu. Quem perdeu vai pra plateia.</li><li><b>Tempo:</b> cada um tem 1 minuto pra escolher. Se zerar, o jogo escolhe pela pessoa, sem pedir truco nem aumentar.</li><li><b>Família real:</b> veio só figura (rei, dama ou valete), mesmo repetida? Antes da primeira carta, dá pra mostrar pra todo mundo e trocar as três. Caiu de novo, pode trocar de novo. Não vale na mão de ferro.</li><li>Mão de onze: com 11 pontos, a dupla vê as cartas do parceiro e o primeiro dela a jogar decide. Jogar vale 3, correr dá 1 pros outros. Não tem truco.</li><li><b>Mão de ferro:</b> onze a onze, ninguém vê carta nenhuma, nem as próprias. Ficam todas viradas pra baixo, cada um escolhe uma na sorte e ela vira na mesa. Sem truco. Quem ganhar a mão leva o jogo.</li></ul><button class="btn red" data-i="x">Entendi</button>`,closeM)}
 }
 </script>
 </body>
