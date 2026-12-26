@@ -11,11 +11,15 @@
 :root{color-scheme:light;--red:#a93226;--deep:#4a120c;--yel:#ffc41f;--cream:#fff6dc;--ink:#2b120c;--t0:#1b5fc2;--t1:#15803f}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}
-body{background:var(--red);color:var(--ink);font:500 16px/1.35 "Baloo 2",system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{background:#79a843;color:var(--ink);font:500 16px/1.35 "Baloo 2",system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 #floor{position:fixed;inset:0;width:100%;height:100%}
+.gente{animation:gente 7s ease-in-out infinite}@keyframes gente{0%,60%,100%{transform:none}70%{transform:rotate(-4deg)}85%{transform:rotate(4deg) translateY(-2px)}}
+.bica{animation:bica 5s ease-in-out infinite}@keyframes bica{0%,70%,82%,94%,100%{transform:none}76%,88%{transform:translateY(-6px)}}
+.cisca{animation:cisca 16s ease-in-out infinite}@keyframes cisca{0%,20%,100%{transform:none}35%,55%{transform:translate(8px,-34px) rotate(24deg)}75%{transform:translate(-12px,-14px) rotate(-30deg)}}
+.nada{animation:nada 12s ease-in-out infinite}@keyframes nada{0%,100%{transform:none}50%{transform:translate(4px,-16px) rotate(14deg)}}
 body.iron #shade{background:radial-gradient(circle at 50% 42%,#1a0402a8 0,#0b0101f2 75%)}
-#shade{position:fixed;inset:0;background:radial-gradient(circle at 50% 42%,#0000 30%,#2a0703b0 100%)}
+#shade{position:fixed;inset:0;background:radial-gradient(circle at 50% 42%,#0000 45%,#1f0d0480 100%)}
 h1,h2,.shout,.big{font-family:Chango,"Baloo 2",sans-serif;font-weight:400;line-height:1.05;margin:0}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;min-height:44px}
@@ -368,13 +372,54 @@ function face(a){
   `<path d="M33 34C18 20 20 2 28 1c8 4 13 16 14 29zM67 34C82 20 80 2 72 1c-8 4-13 16-14 29z" fill="#7d7a86"/><path d="M33 28c-7-9-6-18-3-20 4 4 7 12 8 19zM67 28c7-9 6-18 3-20-4 4-7 12-8 19z" fill="#e6b9b3"/><path d="M27 44c0-13 9-19 23-19s23 6 23 19l-5 34H32z" fill="#918e9b"/><path d="M42 26c2-9 14-9 16 0l-2 14-6-6-6 6z" fill="#3a3440"/>${E(47,14)}<ellipse cx="50" cy="77" rx="22" ry="17" fill="#e8e2dc"/><circle cx="42" cy="70" r="3" fill="#4a4450"/><circle cx="58" cy="70" r="3" fill="#4a4450"/><path d="M36 79q14 10 28 0z" fill="#4a4450"/><path d="M43 81h6v5h-6zM51 81h6v5h-6z" fill="#fff"/>`][a];
   return `<svg viewBox="0 0 100 100" role="img" aria-label="${BICHO[a]}" style="border-radius:50%;overflow:hidden"><circle cx="50" cy="50" r="50" fill="${bg}"/>${f}</svg>`;
 }
-{ // chão de caquinho
-  const n=17,q=900/(n-1),P=[];let r=7;const R=()=>(r=(r*16807)%2147483647)/2147483647;
-  for(let y=0;y<=n;y++){P[y]=[];for(let x=0;x<=n;x++)P[y][x]=[(x-.5)*q+(R()-.5)*q*.62,(y-.5)*q+(R()-.5)*q*.62]}
-  const C=['#a93226','#b83c2c','#9a2a20','#c14a34','#a3362a','#b1412f'],o=[];
-  const poly=a=>{const k=R();o.push(`<path d="M${a.map(p=>p.map(v=>v.toFixed(0)).join(' ')).join('L')}Z" fill="${k<.05?'#e8b03a':k<.1?'#33211e':C[R()*6|0]}"/>`)};
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const a=P[y][x],b=P[y][x+1],c=P[y+1][x+1],d=P[y+1][x];R()<.45?(poly([a,b,c]),poly([a,c,d])):poly([a,b,c,d])}
-  document.getElementById('floor').innerHTML=`<rect width="900" height="900" fill="#d9b69a"/><g stroke="#d9b69a" stroke-width="4" stroke-linejoin="round">${o.join('')}</g>`;
+/* ===== Fazenda vista de cima: terreiro, roça e o povo jogando em volta ===== */
+function fazenda(W,H){
+  const alto=H>W;let q=11;const R=()=>(q=q*16807%2147483647)/2147483647,rr=(a,b)=>a+R()*(b-a),um=a=>a[R()*a.length|0],f=v=>v.toFixed(1);
+  const at=(x,y,a,g,k=1,cl='')=>`<g transform="translate(${f(x)} ${f(y)}) rotate(${f(a)}) scale(${k})">${cl?`<g class="${cl}" style="animation-delay:-${f(rr(0,9))}s">${g}</g>`:g}</g>`;
+  const bolha=(x,y,a,b,n,v)=>{const p=Array.from({length:n},(_,i)=>{const t=i/n*6.283,k=1+rr(-v,v);return[x+Math.cos(t)*a*k,y+Math.sin(t)*b*k]}),m=(u,w)=>[(u[0]+w[0])/2,(u[1]+w[1])/2].map(f).join(' ');return`M${m(p[n-1],p[0])}`+p.map((u,i)=>`Q${u.map(f).join(' ')} ${m(u,p[(i+1)%n])}`).join('')+'Z'};
+  const gente=()=>{ // uma pessoa de costas pro chão, virada pra cima do desenho
+    const pele=um(['#f0c199','#d99c6b','#a9683d','#7b4527']),c=um(['#c8402f','#2f6db3','#3c8a4b','#e3a32b','#7c4a92','#e8e0d0','#d9733a']),x=um(['#0003','#fff5']),h=R();
+    const palha=um(['#e9c46f','#d8ab50','#f1d795']),cab=um(['#2b1a12','#5b3418','#8d8781','#1d1512']);
+    return`<ellipse cx="5" cy="15" rx="42" ry="32" fill="#2a0f0540"/><circle cy="13" r="29" fill="#6b3f1c"/><circle cy="13" r="25" fill="#b07a42"/><circle cy="13" r="16" fill="none" stroke="#8a5a2b" stroke-width="2"/>
+<g class="gente" style="animation-delay:-${f(rr(0,7))}s"><path d="M-32 2C-37-16-25-30-13-37M32 2C37-16 25-30 13-37" fill="none" stroke="${c}" stroke-width="13" stroke-linecap="round"/><circle cx="-11" cy="-39" r="6.5" fill="${pele}"/><circle cx="11" cy="-39" r="6.5" fill="${pele}"/>
+<g stroke="#7d1812" stroke-width="1">${[-24,0,24].map(a=>`<rect x="-6" y="-59" width="12" height="17" rx="2" fill="#c33327" transform="rotate(${a} 0 -34)"/>`).join('')}</g>
+<ellipse cy="4" rx="38" ry="20" fill="${c}"/><path d="M-24-10v28M-12-14v36M12-14v36M24-10v28M-37 4h74" stroke="${x}" stroke-width="3.5"/>
+${h<.66?`<ellipse cy="-1" rx="27" ry="26" fill="${palha}"/><ellipse cy="-1" rx="21" ry="20" fill="none" stroke="#0002" stroke-width="2"/><ellipse cy="0" rx="14" ry="13" fill="#7a3b16"/><ellipse cy="-1.5" rx="12.5" ry="11.5" fill="${palha}"/><path d="M0-10v14" stroke="#0003" stroke-width="3" stroke-linecap="round"/>`
+:h<.84?`<path d="M-13 8c-7 9-6 20-3 25M13 8c7 9 6 20 3 25" stroke="${cab}" stroke-width="8" stroke-linecap="round" fill="none"/><circle cy="-1" r="17" fill="${cab}"/><path d="M0-17v32" stroke="#fff3" stroke-width="2"/><circle cx="-16" cy="30" r="4" fill="#e0457b"/><circle cx="16" cy="30" r="4" fill="#e0457b"/>`
+:`<path d="M-13-9q13-24 26 0z" fill="#1b4f95"/><circle r="17" fill="#2465b8"/><circle r="3" fill="#fff"/>`}</g>`};
+  const mesa=()=>{
+    const t=['#9b6a3a','#8a5a2e','#a8764a','#93622f','#9f6e40'];let o=`<rect x="-76" y="-68" width="164" height="156" rx="6" fill="#2a0f0555"/>`;
+    for(let i=0;i<5;i++){const y=-78+i*31.2,a=rr(-4,4);o+=`<path d="M${f(-80+a)} ${f(y)}H${f(80+a)}v30H${f(-80-a)}z" fill="${t[i]}" stroke="#4d2c11" stroke-width="2.5"/><path d="M-70 ${f(y+10)}q34 ${f(rr(-6,6))} 68 0t66 0M-62 ${f(y+20)}q50 ${f(rr(-6,6))} 120 1" stroke="#5e3817" stroke-width="1.6" fill="none" opacity=".6"/><circle cx="-68" cy="${f(y+15)}" r="2.4" fill="#33200f"/><circle cx="68" cy="${f(y+15)}" r="2.4" fill="#33200f"/>`+(i%2?`<ellipse cx="${f(rr(-40,40))}" cy="${f(y+15)}" rx="6" ry="4" fill="none" stroke="#4d2c11" stroke-width="2"/>`:'')}
+    for(let i=0;i<um([2,3,4]);i++)o+=`<g transform="rotate(${i*90+rr(-14,14)}) translate(0 -23)"><rect x="-10" y="-14" width="20" height="28" rx="2.5" fill="#fffdf6" stroke="#0003"/><path d="M0-6l5 6-5 6-5-6z" fill="${um(['#cf1f1f','#1d1a1a'])}"/></g>`;
+    o+=um([`<circle cx="54" cy="-52" r="14" fill="#fff"/><circle cx="54" cy="-52" r="10" fill="#f7dc86"/><path d="M54-52V-62A10 10 0 0 1 64-52z" fill="#fff"/>`,`<path d="M62-44h11" stroke="#cfd6da" stroke-width="5"/><circle cx="54" cy="-46" r="12" fill="#e6ebee"/><circle cx="54" cy="-46" r="8.5" fill="#4b2410"/>`,`<circle cx="-54" cy="54" r="14" fill="#7a4a22"/><circle cx="-58" cy="51" r="5" fill="#d99a3d"/><circle cx="-50" cy="51" r="5" fill="#e4ab4d"/><circle cx="-54" cy="59" r="5" fill="#d18f33"/>`]);
+    return o+[0,90,180,270].map(a=>`<g transform="rotate(${a}) translate(${f(rr(-6,6))} 108)">${gente()}</g>`).join('')};
+  const folhas=(c1,c2,c3)=>`<path d="${bolha(8,12,88,84,11,.12)}" fill="#1c2a0a55"/><path d="${bolha(0,0,86,82,12,.14)}" fill="${c1}"/><path d="${bolha(-8,-8,62,58,10,.16)}" fill="${c2}"/><path d="${bolha(-16,-17,34,31,8,.18)}" fill="${c3}"/>`;
+  const manga=()=>folhas('#2f6a2b','#3f8334','#55993d')+Array.from({length:7},(_,i)=>`<circle cx="${f(Math.cos(i*.9)*rr(30,66))}" cy="${f(Math.sin(i*.9)*rr(30,66))}" r="6" fill="${um(['#f29a2e','#e8622c'])}"/>`).join('');
+  const galinha=c=>`<ellipse cx="3" cy="5" rx="14" ry="17" fill="#2a0f0540"/><path d="M0-15c11 0 14 12 12 20-2 7-6 9-6 18l-6-5-6 5c0-9-4-11-6-18-2-8 1-20 12-20z" fill="${c}"/><path d="M-7-2q-5 9 1 15M7-2q5 9-1 15" stroke="#0003" stroke-width="2" fill="none"/><g class="bica"><path d="M-3-22 0-30l3 8z" fill="#f5a614"/><circle cy="-17" r="7" fill="${c}"/><path d="M0-23v12" stroke="#e02b20" stroke-width="4" stroke-linecap="round"/></g>`;
+  const vaca=()=>`<ellipse cx="8" cy="12" rx="40" ry="68" fill="#2a0f0545"/><path d="M0 58q10 16 3 30" stroke="#e9e2d6" stroke-width="5" fill="none"/><circle cx="3" cy="90" r="6" fill="#33241f"/><path d="M0-56c30 0 36 26 35 58S24 62 0 62s-34-28-35-60 5-58 35-58z" fill="#fffaf0"/><path d="M-34-8c18-6 26 8 18 22s-14 16-18 8zM8-54c22 2 27 16 26 34-16 4-30-10-26-34zM10 26c14-8 22-2 20 12S14 60 6 58s-8-24 4-32z" fill="#3a2f2c"/><g class="bica"><path d="M-14-62-32-70M14-62 32-70" stroke="#3a2f2c" stroke-width="10" stroke-linecap="round"/><path d="M-9-72q-10-6-8-15M9-72q10-6 8-15" stroke="#f0dfb5" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M0-50c-14 0-17-14-15-26 2-14 7-26 15-26s13 12 15 26c2 12-1 26-15 26z" fill="#fffaf0"/><path d="M-15-76c-2 12 1 24 11 26 4-14 2-26-11-26z" fill="#3a2f2c"/><ellipse cy="-98" rx="10" ry="8" fill="#f3a6a0"/></g>`;
+  const feno=()=>`<rect x="-34" y="-20" width="78" height="54" rx="8" fill="#2a0f0550"/><rect x="-39" y="-27" width="78" height="54" rx="7" fill="#e0b04a"/><path d="M-34-16h68M-34-5h68M-34 6h68M-34 17h68" stroke="#b98526" stroke-width="2.5" stroke-dasharray="13 5"/><path d="M-17-27v54M17-27v54" stroke="#8a4a22" stroke-width="4"/>`;
+  const celeiro=()=>{let o='<rect x="-138" y="-86" width="300" height="206" fill="#2a0f0555"/>';for(let i=0;i<14;i++)o+=`<path d="M${-150+i*21.4} -100h21.6v100h-21.6z" fill="${i%2?'#a5402b':'#b24a32'}"/><path d="M${-150+i*21.4} 0h21.6v100h-21.6z" fill="${i%2?'#873020':'#943827'}"/>`;return o+'<path d="M-150-50h300M-150 50h300" stroke="#0002" stroke-width="3"/><path d="M-154 0h308" stroke="#d98a66" stroke-width="9"/><rect x="-150" y="-100" width="300" height="200" fill="none" stroke="#5e2015" stroke-width="5"/>'};
+  const cerca=(x1,y1,x2,y2)=>{const d=Math.hypot(x2-x1,y2-y1),n=Math.round(d/70),a=Math.atan2(y2-y1,x2-x1)*57.3;let o=`<path d="M0 9h${f(d)}" stroke="#2a0f0545" stroke-width="12"/><path d="M0-5h${f(d)}M0 5h${f(d)}" stroke="#a87b4c" stroke-width="6"/><path d="M0 0h${f(d)}" stroke="#5e3c1c" stroke-width="2"/>`;for(let i=0;i<=n;i++)o+=`<circle cx="${f(i*d/n)}" r="10" fill="#6b4320"/><circle cx="${f(i*d/n)}" r="7" fill="#bd8d59"/>`;return at(x1,y1,a,o)};
+  const milho=(x,y,c,l)=>{let o=`<rect x="${x-20}" y="${y-20}" width="${c*36+10}" height="${l*32+14}" rx="14" fill="#7a4526"/>`;for(let j=0;j<l;j++)for(let i=0;i<c;i++)o+=at(x+i*36,y+j*32,rr(0,90),'<path d="M-19 0Q0-9 19 0 0 9-19 0zM0-19Q9 0 0 19-9 0 0-19z" fill="#4f9434"/><path d="M-13-13Q3-3 13 13-3 3-13-13z" fill="#7dbb45"/><ellipse rx="4" ry="6" fill="#f3c53c"/>');return o};
+  const lago=(x,y,a,b)=>`<path d="${bolha(x,y,a+13,b+13,12,.05)}" fill="#c8a067"/><path d="${bolha(x,y,a,b,12,.05)}" fill="#4a9fc0"/><path d="${bolha(x-8,y-8,a*.72,b*.7,10,.08)}" fill="#66b7d3"/>`+at(x-24,y-8,60,'<path d="M0-16c9 0 12 10 10 18L0 20-10 2c-2-8 1-18 10-18z" fill="#fff"/><circle cy="-15" r="6.5" fill="#fff"/><path d="M-3-20 0-29l3 9z" fill="#f5a614"/>',1,'nada')+at(x+22,y+16,-40,'<path d="M0-12c6 0 8 7 7 12L0 14-7 0c-1-5 1-12 7-12z" fill="#ffe27a"/><circle cy="-11" r="5" fill="#ffe27a"/><path d="M-2-15 0-21l2 6z" fill="#f08a1a"/>',1,'nada');
+
+  let o=`<rect width="${W}" height="${H}" fill="#79a843"/>`;
+  for(let i=0;i<26;i++)o+=`<path d="${bolha(rr(0,W),rr(0,H),rr(60,170),rr(40,110),9,.2)}" fill="${um(['#86b54c','#6d9c3b','#81b048'])}" opacity=".7"/>`;
+  const [cx,cy,a,b]=alto?[450,790,520,650]:[800,450,740,415];
+  o+=`<path d="${bolha(cx,cy,a+16,b+16,22,.05)}" fill="#5f8c33"/><path d="${bolha(cx,cy,a,b,22,.05)}" fill="#a65f38"/>`;
+  for(let i=0;i<22;i++){const t=rr(0,6.28),k=rr(.1,.8);o+=`<path d="${bolha(cx+Math.cos(t)*a*k,cy+Math.sin(t)*b*k,rr(40,120),rr(20,60),8,.2)}" fill="${um(['#b06a42','#9b5632','#b8744a'])}" opacity=".55"/>`}
+  for(let i=0;i<90;i++){const x=rr(0,W),y=rr(0,H),d=((x-cx)/a)**2+((y-cy)/b)**2;
+    o+=d<.9?`<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rr(3,7))}" ry="${f(rr(2,5))}" fill="${um(['#c98d63','#87482a','#d3a27c'])}"/>`:d>1.1?`<path d="M${f(x-7)} ${f(y-9)}l5 11 2-15 3 15 6-10" stroke="${um(['#5b8a2e','#94c45a'])}" stroke-width="2.6" fill="none" stroke-linejoin="round"/>`+(R()<.3?`<circle cx="${f(x+14)}" cy="${f(y)}" r="4" fill="${um(['#fff','#ffd84d','#f08bb0'])}"/>`:''):''}
+  const c=alto?{mesas:[[95,1130,8],[815,1160,-12],[60,330,10],[850,300,-8]],mi:[[20,1480,7,4]],la:[[790,1500,120,80]],ar:[[70,60],[870,760],[20,790]],ce:[[640,40,0]],cer:[[180,140,470,140]],fe:[[330,1180,12],[700,960,80]],va:[[330,1010,70]],ga:[[560,1090],[620,1210],[250,900],[480,180],[640,1330],[270,1330]]}
+   :{mesas:[[205,500,7],[1385,415,-9],[1235,790,12],[375,800,-14]],mi:[[24,740,5,6]],la:[[1505,790,95,72]],ar:[[40,60],[60,345],[1575,590],[520,20],[1130,8]],ce:[[1420,70,0]],cer:[[610,26,1050,26],[150,24,430,24]],fe:[[1190,190,14],[1205,262,-8],[330,300,80]],va:[[395,440,150]],ga:[[1160,560],[1215,610],[1150,350],[400,620],[330,195],[1090,860],[520,850]]};
+  o+=c.la.map(v=>lago(...v)).join('')+c.mi.map(v=>milho(...v)).join('')+c.cer.map(v=>cerca(...v)).join('')+c.ce.map(v=>at(...v,celeiro())).join('')+c.fe.map(v=>at(...v,feno())).join('')+c.va.map(v=>at(...v,vaca(),.95)).join('')
+   +c.ga.map(([x,y])=>at(x,y,rr(0,360),galinha(um(['#fff8ea','#c9702f','#fff8ea','#5a3524'])),.95,'cisca')).join('')+c.mesas.map(v=>at(...v,mesa(),alto?.95:1)).join('')+c.ar.map(([x,y])=>at(x,y,rr(0,360),manga())).join('');
+  return o;
+}
+{ // deitado no PC, em pé no celular
+  let modo;const el=document.getElementById('floor');
+  const pinta=()=>{const m=innerHeight>innerWidth?[900,1600]:[1600,900];if(modo===m[0])return;modo=m[0];el.setAttribute('viewBox','0 0 '+m.join(' '));el.innerHTML=fazenda(...m)};
+  pinta();addEventListener('resize',pinta);
 }
 const TABLE=`<svg viewBox="0 0 400 400" aria-hidden="true"><defs><linearGradient id="tg" x2="1" y2="1"><stop stop-color="#ffd543"/><stop offset="1" stop-color="#fbb50d"/></linearGradient><linearGradient id="bt" x2="1"><stop stop-color="#8a4a12"/><stop offset="1" stop-color="#4f2606"/></linearGradient></defs>
 <rect x="6" y="20" width="400" height="396" rx="40" fill="#2a070366"/><rect width="400" height="400" rx="38" fill="#c98600"/><rect width="400" height="393" rx="38" fill="#fff3cf"/><rect x="9" y="9" width="382" height="375" rx="31" fill="url(#tg)"/>
