@@ -36,3 +36,5 @@ Tudo está em `index.html`: regras, desenhos e tela. A conexão entre os jogador
 - As cartas são sorteadas com o gerador seguro do navegador.
 - **Limite conhecido:** o navegador de quem cria a mesa dá as cartas, então essa pessoa, com conhecimento técnico, ainda consegue ver todas. Só um servidor resolve isso.
 - `peerjs.min.js` é o PeerJS 1.5.5, licença em `peerjs.LICENSE.txt`.
+
+Sons de carta e de batida: [Kenney](https://kenney.nl), licença CC0.
