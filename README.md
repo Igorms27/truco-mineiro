@@ -15,14 +15,14 @@ A partida roda no navegador de quem criou a mesa, então essa aba precisa ficar 
 - Baralho vazio (27 cartas) por padrão, com opção de baralho cheio.
 - Manilhas: 4♣ (zap), 7♥ (copas), A♠ (espadilha) e 7♦ (pica-fumo).
 - A mão vale 1. Truco vale 3, depois 6, 9 e 12. O jogo vai até 12.
-- Quem responde ao truco é o próximo depois de quem pediu, sozinho.
+- No truco, a dupla responde junta: um fala e o parceiro confirma. O outro time não vê a conversa.
 - Canga: as cartas vão viradas pra mesa, a mais forte embaixo, e quem cangou revela primeiro.
 - Cada um tem 1 minuto pra escolher. Se zerar, o jogo escolhe pela pessoa.
 - Plateia: quem entra com a mesa cheia assiste, fecha dupla com outra pessoa e entra no lugar da dupla que perder.
 - Revanche: sem ninguém de próxima, um de cada dupla precisa aceitar.
 - Família real (três figuras quaisquer: rei, dama ou valete): antes da primeira carta, pode mostrar pra todos e trocar as três, quantas vezes cair. Na mão de onze, só a dupla que não está com 11 pode trocar.
 - Se quem criou a mesa sair pelo menu, ela passa pra outra pessoa e a mão é dada de novo.
-- Mão de onze: a dupla vê as cartas do parceiro, e o primeiro dela a jogar decide.
+- Mão de onze: a dupla vê as cartas do parceiro, um diz se joga e o outro confirma.
 - Mão de ferro (11 a 11): tudo no escuro, escolhendo na sorte. No fim, aparecem as cartas de todo mundo.
 
 ## Código
