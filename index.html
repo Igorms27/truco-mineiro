@@ -240,7 +240,7 @@ function play(g,s,c,cov){
   if(cangada(g)&&g.hands[s].length)c=maior(g.hands[s]);
   if(g.phase!=='play'||g.turn!==s||!g.hands[s].includes(c)||cov&&!canCover(g))return false;
   g.hands[s]=g.hands[s].filter(x=>x!==c);g.plays.push({s,c,cov:cov?1:0});if(!cov)(g.vis||=[]).push(c);if(g.iron)(g.jog||=[]).push({s,c,r:g.tricks.length+1});
-  if(!cov&&c==='4c')fx(g,{t:'zap',s});
+  if(!cov&&c==='4c'){const f=g.lvl>0||g.iron?1:0;fx(g,{t:'zap',s,f});if(f)g.cena=1} // f: valendo truco ou decidindo a partida, tem cena 3D
   if(g.plays.length===g.n){if(g.iron||cangada(g))g.phase='flip';else closeTrick(g)}else g.turn=(g.turn+1)%g.n;
   return true;
 }
@@ -612,7 +612,8 @@ let ac,mesaSom,volE,volM;const buf={},ult={};
 const ganho=v=>(v/100)**2; // o ouvido percebe assim, senão o meio da barra já parece alto
 function volume(k,v){vol[k]=v;LS.set(k==='e'?'volE':'volM',v);audio();const g=k==='e'?volE:volM;if(g)g.gain.setTargetAtTime(ganho(v),ac.currentTime,.04)}
 const audio=()=>{try{
-  if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();mesaSom=ac.createDynamicsCompressor();mesaSom.threshold.value=-14;mesaSom.ratio.value=5;volE=ac.createGain();volM=ac.createGain();volE.gain.value=ganho(vol.e);volM.gain.value=ganho(vol.m);mesaSom.connect(volE);volE.connect(ac.destination);volM.connect(ac.destination);
+  if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();mesaSom=ac.createDynamicsCompressor();mesaSom.threshold.value=-14;mesaSom.ratio.value=5;volE=ac.createGain();volM=ac.createGain();volE.gain.value=ganho(vol.e);volM.gain.value=ganho(vol.m);const meio=ac.createGain(),teto=ac.createWaveShaper();meio.gain.value=.5;teto.curve=Float32Array.from({length:2049},(_,i)=>{const y=(i/1024-1)*2,m=Math.abs(y);return m<.7?y:Math.sign(y)*(.7+.25*Math.tanh((m-.7)/.25))});mesaSom.connect(meio);meio.connect(teto);teto.connect(volE); // teto macio: pancada forte não estoura a caixa
+    volE.connect(ac.destination);volM.connect(ac.destination);
     for(const k in SOM)ac.decodeAudioData(Uint8Array.from(atob(SOM[k]),c=>c.charCodeAt(0)).buffer,b=>{ // acha a batida, pra ela cair na hora certa da animação
       const a=b.getChannelData(0);let p=0,i=0;for(const x of a)p=Math.max(p,Math.abs(x));while(Math.abs(a[i])<p*.3)i++;buf[k]={b,on:i/b.sampleRate}},()=>{})}
   if(ac.state!=='running')ac.resume().catch(()=>{});musica()}catch{}};
@@ -628,12 +629,21 @@ function corda(f,t,v=.3,d=1.1){if(!vol.e||!ac)return;
     for(let i=0;i<n;i++)l[i]=x=x*.45+(Math.random()*2-1)*.55;for(let i=0;i<n;i++)m+=l[i]/n;for(let i=0;i<n;i++)l[i]-=m;
     const fim=r*.08;for(let i=0;i<a.length;i++){const j=i%n,y=l[j];a[i]=y*Math.exp(-i/r/(d*.32))*Math.min(1,(a.length-i)/fim);l[j]=.4985*(y+l[(j+1)%n])}}
   const s=ac.createBufferSource();s.buffer=cordas[k];s.playbackRate.value=f*(n-.5)/r;sai(s,v*.62);s.start(ac.currentTime+t)}
+/* ruído filtrado que varre de f0 a f1: vento (cresce) ou estouro (morre) */
+function sopro(d,f0,f1,v,cresce){if(!vol.e||!ac)return;const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++){const k=i/n;a[i]=(Math.random()*2-1)*(cresce?k*k*Math.min(1,(1-k)*12):(1-k)**3)}
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),t=ac.currentTime;s.buffer=b;f.type=cresce?'bandpass':'lowpass';f.Q.value=cresce?1.2:.5;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);s.connect(f);sai(f,v);s.start()}
+/* a música abaixa na hora da cena */
+const abaixa=x=>{if(ac)volM.gain.setTargetAtTime(ganho(vol.m)*(x?.12:1),ac.currentTime,x?.15:.6)};
 const acorde=(fs,t,v,p=.022,d)=>fs.forEach((f,i)=>corda(f,t+i*p,v,d));
 const SOL=[196,246.9,293.7,392],RE=[146.8,220,293.7,370],DO=[130.8,196,261.6,329.6];
 const S={card(){toca('p1 p2 p3 p4',.01,1.3)},flip(){toca('d1 d2 d3',.01,.8)},junta(){toca('j1 j2',.05,.55)},
  embaralha(){toca('e1',.06,.75)},da(t,pan){toca('d1 d2 d3 d4 d5 d6',t,.95,{pan})},
  slam(){toca('p1 p3',.01,1.3);toca('m1',.01,2,{tom:.75});toca('m2',.02,2.4,{tom:.7})},
  call(){acorde(RE,0,.34);acorde(RE,.17,.3);acorde(SOL,.34,.42,.022,1.5);S.slam()},good(){acorde(SOL,0,.3,.07)},bad(){[293.7,246.9,196].forEach((f,i)=>corda(f,i*.15,.36))},
+ /* cena do zap: o ar subindo, a pancada com grave, madeira estourando e os cacos caindo */
+ ergue(){sopro(1.6,200,2600,.22,true);[196,246.9,293.7,370,440,587.3].forEach((f,i)=>corda(f,.35+i*.19,.12+i*.035,.5))},
+ pancada(){if(!vol.e||!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(30,t+.7);g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.001,t+1.1);o.connect(g);sai(g,.5);o.start(t);o.stop(t+1.15);
+  sopro(.7,3800,140,.45);S.slam();toca('m1 m2',.03,1,{tom:.5});toca('m1 m2',.1,.7,{tom:.62});for(let i=0;i<13;i++)toca('p1 p2 p3 p4',.32+i*.075+Math.random()*.07,.75*(1-i/16),{tom:1.3+Math.random()*.9,pan:Math.random()*1.4-.7});acorde(SOL,.62,.4,.02,2);acorde([98,146.8,196],.62,.4,.02,2)},
  turn(){corda(587.3,0,.3,.7);corda(784,.09,.3,.8)},win(){acorde(SOL,0,.32);acorde(DO,.26,.32);acorde(RE,.52,.32);acorde(SOL,.78,.36,.03,2);[587.3,784].forEach((f,i)=>corda(f,.98+i*.13,.3,1.6))}};
 /* ritmo de dar as cartas: embaralha, depois uma por uma a partir de quem começa */
 const DA0=.52,DAK=.11,daHora=k=>DA0+.2+k*DAK;
@@ -722,18 +732,19 @@ async function joinNet(c){
   return{send(a){if(k?.open)k.send({a})},close(){dead=true;clearInterval(iv);peer.destroy()}};
 }
 /* ---------- dono da mesa ---------- */
-let timer;
+let timer,cenaAte=0;const CENA=4000;
 const online=(id,on)=>{let c=false;for(const p of G.seats)if(p&&!p.bot&&p.id===id&&id!==cid&&!!p.off===on){p.off=on?0:1;c=true}
   for(const p of G.pl)if(p.id===id&&id!==cid&&!!p.off===on){p.off=on?0:1;c=true}return c};
 function got(id,a){const r=act(G,id,a,id===cid);if(r==='soft')publish();else if(r)changed()}
 const LIMITE=()=>window.LIMITE||60000;
 function publish(){if(G.clk)G.clk.left=Math.max(0,G.clk.end-Date.now());cofre.por({code,G});net?.push?.();show(viewFor(G,cid))}
 function changed(){
-  clearTimeout(timer);const n=auto(G),q=n?-1:quem(G);
+  clearTimeout(timer);if(G.cena){G.cena=0;cenaAte=Date.now()+CENA}
+  const n=auto(G),q=n?-1:quem(G),folga=Math.max(0,cenaAte-Date.now()); // a mesa espera a cena do zap acabar
   if(q<0)G.clk=null;
-  else{const k=[G.hid,G.phase,q,G.tricks.length,G.plays.length,G.pend?.lvl,G.out?.length,G.prop?1:0].join();if(G.clk?.k!==k)G.clk={k,end:Date.now()+LIMITE()}}
+  else{const k=[G.hid,G.phase,q,G.tricks.length,G.plays.length,G.pend?.lvl,G.out?.length,G.prop?1:0].join();if(G.clk?.k!==k)G.clk={k,end:Date.now()+LIMITE()+folga}}
   publish();
-  if(n)timer=setTimeout(()=>{n[1]();changed()},n[0]);
+  if(n)timer=setTimeout(()=>{n[1]();changed()},n[0]+folga);
   else if(G.clk)timer=setTimeout(()=>{forced(G);changed()},Math.max(0,G.clk.end-Date.now()));
 }
 const send=a=>{if(isHost)got(cid,a);else net?.send(a)};
@@ -749,7 +760,7 @@ $('name').oninput=()=>{me.name=$('name').value.trim();LS.set('name',me.name)};
 const hmsg=x=>$('hmsg').textContent=x;
 function named(){if(me.name)return true;hmsg('Põe seu nome aí primeiro, uai.');$('name').focus();return false}
 let busy=false;
-async function enter(fn,txt){if(busy)return;busy=true;hmsg(txt);try{await fn();hmsg('');$('home').hidden=true;$('game').hidden=false;layout();if(V)draw(true);try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}}catch(e){hmsg(e.message||'Deu ruim. Tenta de novo.');isHost=false;G=null;V=null}busy=false}
+async function enter(fn,txt){if(busy)return;busy=true;hmsg(txt);try{await fn();hmsg('');$('home').hidden=true;$('game').hidden=false;layout();if(V)draw(true);setTimeout(carrega3d,1200);try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}}catch(e){hmsg(e.message||'Deu ruim. Tenta de novo.');isHost=false;G=null;V=null}busy=false}
 async function open(c,g){isHost=true;code=c;G=g;G.dono=cid;G.clk=null;V=P=null;cur=null;seen=null;net=c?await hostNet(c):null;
   for(const p of G.seats)if(p&&!p.bot&&p.id!==cid)p.off=1;
   G.pl||=[];G.pk||=0;G.troca=null;for(const p of G.pl)if(p.id!==cid)p.off=1;changed()}
@@ -787,8 +798,28 @@ addEventListener('resize',()=>{if(V){layout();draw(true)}});
 /* ---------- mostrar ---------- */
 const needed=v=>v.phase==='play'?[v.turn]:v.phase==='real'?(v.real>=0?[v.real]:[]):respondem(v);
 function show(v){
-  P=V;V=v;v.due=v.left?Date.now()+v.left:0;if(v.troca)v.troca.due=Date.now()+v.troca.left;entraPlateia();if($('game').hidden)return;
-  draw(!P||(P.phase==='lobby')!==(v.phase==='lobby')||P.n!==v.n);
+  v.due=v.left?Date.now()+v.left:0;if(v.troca)v.troca.due=Date.now()+v.troca.left;
+  if(fila)return void fila.push(v); // a cena do zap tá rolando: mostra depois
+  const z=seen!==null&&v.fx.find(e=>e.i>seen&&e.t==='zap'&&e.f);if(z&&cena(v,z))return;
+  mostra(v);
+}
+function mostra(v,parado){
+  P=V;V=v;entraPlateia();if($('game').hidden)return;
+  draw(parado||!P||(P.phase==='lobby')!==(v.phase==='lobby')||P.n!==v.n);
+}
+/* ---------- zap valendo: cena 3D (src/zap3d.js, com three.js) ---------- */
+/* carrega sem pressa depois que a pessoa entra na mesa. Sem placa de vídeo ou sem arquivo, fica o ZAP! simples */
+let fila=null,tem3d=false,zapVisto=0;
+const carrega3d=()=>{if(still||window.Zap3D||carrega3d.foi)return;carrega3d.foi=1;const s=document.createElement('script');s.src=window.ZAP_SRC||'zap3d.js';
+  s.onload=()=>window.Zap3D?.prepara({zap:cardSVG('4c'),verso:cardSVG(''),caiu:()=>{tem3d=false}}).then(()=>{tem3d=true},()=>{});document.head.append(s)};
+function cena(v,z){
+  const p=v.seats[z.s];if(!tem3d||still||document.hidden||$('game').hidden||!p)return false;
+  fila=[v];zapVisto=z.i;$('modal').inert=$('game').inert=true;
+  const solta=()=>{if(!fila)return;const f=fila;fila=null;$('modal').inert=$('game').inert=false;abaixa(false);f.forEach((x,i)=>i?show(x):mostra(x,true))};
+  Zap3D.toca({av:p.av,cor:getComputedStyle(document.documentElement).getPropertyValue('--t'+team(z.s)).trim(),n:v.n,sub:p.name+(v.iron?' achou o zap no escuro!':` bateu o zap valendo ${VAL[v.lvl]}!`),
+    cartas:v.plays.filter(q=>q.s!==z.s).map(q=>({k:(q.s-z.s+v.n)%v.n,svg:q.cov?'':cardSVG(q.c)})),
+    comeca(){abaixa(true);S.ergue()},bate(){S.pancada()},quase:solta}).then(solta,()=>{tem3d=false;solta()});
+  return true;
 }
 function draw(full){
   if(V.phase==='lobby'){cur=null;curtain=false}
@@ -807,7 +838,7 @@ function draw(full){
 let bip=-1;
 function relogio(){
   if(V?.troca)document.querySelectorAll('.tro').forEach(e=>e.textContent=Math.max(0,Math.ceil((V.troca.due-Date.now())/1000)));
-  if(!V?.due)return;const n=Math.max(0,Math.ceil((V.due-Date.now())/1000)),q=quem(V);
+  if(!V?.due||fila)return;const n=Math.min(LIMITE()/1000,Math.max(0,Math.ceil((V.due-Date.now())/1000))),q=quem(V);
   document.querySelectorAll('.clk').forEach(e=>{e.textContent=n;e.classList.toggle('fim',n<=10)});
   if(n<=10&&n>0&&n!==bip&&V.mine.includes(q))corda(n<=3?1046.5:784,0,n<=3?.4:.28,.4);bip=n;
 }
@@ -972,7 +1003,7 @@ $('acts').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='pl
 addEventListener('keydown',e=>{ // atalhos: 1 2 3 joga, T truco, E esconde, F fala, A aceita, C corre
   if(!V||$('game').hidden||e.target.matches('input')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   const k=e.key.toLowerCase();if(k==='escape'){if(M)closeM();else if(phrases){phrases=false;drawPanel()}return}
-  if(M||curtain)return;const q=x=>document.querySelector(x+':not(:disabled)')?.click();
+  if(M||curtain||fila)return;const q=x=>document.querySelector(x+':not(:disabled)')?.click();
   if('123'.includes(k)&&k)$('hand').children[k-1]?.click();
   else if(k==='r')q('#panel [data-p=v]');
   else if(k==='t')V.phase==='reply'?q('#panel [data-p=r]'):q('#acts [data-a=raise]');
@@ -1060,7 +1091,7 @@ function events(){
     if(e.t==='say'){bubble(e.s,e.x);corda(440,0,.2,.5);corda(587.3,.07,.2,.5)}
     if(e.t==='call'){bubble(e.s,e.x);shout(CALL[e.l]+'!','vale '+VAL[e.l],`var(--t${team(e.s)})`,1300);S.call();shake(8)}
     if(e.t==='canga'){shout('CANGOU!',V.iron?'escolhe outra no escuro':V.tricks.length<2?'a mais forte embaixo':'vale a última carta','#6b3fa0',1300);S.slam()}
-    if(e.t==='zap')setTimeout(()=>shout('ZAP!','',`var(--t${team(e.s)})`,900),V.iron||pilha(V)?900:560)
+    if(e.t==='zap'&&e.i!==zapVisto)setTimeout(()=>shout('ZAP!','',`var(--t${team(e.s)})`,900),V.iron||pilha(V)?900:560)
     if(e.t==='dono'){shout('NOVO DONO!',e.x+' cuida da mesa','#6b3fa0',1900);S.good()}
     if(e.t==='troca'){shout('TROCOU!',e.x+(V.n===4?' entraram':' entrou'),`var(--t${team(e.s)})`,1700);S.good()}
     if(e.t==='iron'){shout('FERRO!','11 a 11, tudo no escuro','#3a3f47',2000);S.call();shake(9)}}
