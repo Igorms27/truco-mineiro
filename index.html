@@ -127,6 +127,7 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 .wide #plat{position:static;order:4;align-self:start}.wide #plat i{display:inline}#plat.on{background:var(--yel);animation:bob .7s infinite alternate ease-in-out}
 .pls{display:grid;gap:8px;max-height:46vh;overflow:auto;padding:2px}.pl{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:8px 10px;text-align:left;color:var(--ink)}.pl.dupla{background:#ffe9a8}.pl b{flex:1;line-height:1.15;overflow-wrap:anywhere}.pl small{display:block;font-weight:500;opacity:.75}.pl .btn{padding:4px 12px;min-height:40px;font-size:15px;color:var(--ink)}.pl .btn.red{color:#fff}
 #acts .chip{cursor:default;font-size:15px;line-height:1.2;display:flex;align-items:center;text-align:center}
+.rev{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.rev span{background:var(--c);border-radius:14px;padding:8px 16px;display:grid;line-height:1.2;opacity:.75;overflow-wrap:anywhere}.rev .sim{opacity:1;box-shadow:0 0 0 4px var(--yel)}
 .prox{display:flex;align-items:center;gap:12px;background:#fff2;border-radius:16px;padding:10px 16px;max-width:520px;text-align:left}.prox p{margin:0}.prox .tro{font-size:26px;min-width:1.6em;text-align:center;font-variant-numeric:tabular-nums}.win .box{text-align:left}.over{place-items:safe center!important}.win.comp{gap:10px}.win.comp h2{font-size:clamp(26px,4.4vw,38px)}.win.comp .avs2 svg{width:58px}.win.comp .big{display:none}.win.comp .box{padding:10px}.win.comp .pls{gap:6px}.win.comp .pl{padding:5px 10px}
 @media(min-width:900px){.win.comp .box{width:min(720px,100%)}.win.comp .pls{grid-template-columns:1fr 1fr}}
 .over{position:fixed;inset:0;background:#2a0703d9;z-index:40;display:grid;place-items:center;padding:16px;overflow:auto}
@@ -206,7 +207,10 @@ function swap(g){
   if((g.deck||=[]).length<3){g.deck.push(...embaralha(g.out));g.out=[]}
   g.hands[s]=g.deck.splice(0,3);begin(g);
 }
-function start(g){g.score=[0,0];g.first=g.first<0?dado(g.n):g.first;deal(g)}
+/* revanche: um de cada dupla aceita. Dupla só de robô (ou de quem caiu) não precisa aceitar */
+const temGente=(g,t)=>teamSeats(g,t).some(s=>!isBot(g,s));
+const revOk=g=>[0,1].every(t=>g.rev?.[t]||!temGente(g,t));
+function start(g){g.rev=[0,0];g.score=[0,0];g.first=g.first<0?dado(g.n):g.first;deal(g)}
 function endHand(g,t,pts,why){
   if(t>=0)g.score[t]=Math.min(12,g.score[t]+pts);
   g.res={t,pts,why};g.phase='hand';g.pend=null;
@@ -287,7 +291,7 @@ const teamSeats=(g,t)=>[0,1,2,3].filter(s=>s<g.n&&team(s)===t);
 function auto(g){
   if(g.phase==='match'){
     const p=proximos(g),tp=p?'vai':g.n===4&&livres(g).length>2?'escolhe':'';
-    if(!tp){g.troca=null;return null}
+    if(!tp){g.troca=null;return g.rev?.some(Boolean)&&revOk(g)?[900,()=>start(g)]:null}
     const c=tp+(p?p.map(x=>x.k).join():'');if(g.troca?.c!==c)g.troca={c,t:tp,ks:p?p.map(x=>x.k):[],end:Date.now()+(p?12000:40000)};
     return[Math.max(0,g.troca.end-Date.now()),()=>{const n=proximos(g,true);if(n)troca(g,n)}];
   }
@@ -354,7 +358,7 @@ function passa(g,cid){
     const t=g.score.findIndex(x=>x>=12);
     if(t>=0){g.wins[t]++;g.res={t};g.phase='match'}else{if(g.phase!=='hand')g.first=(g.first-1+g.n)%g.n;g.phase='passa';g.iron=false;g.ten=-1}
   }
-  g.hands=[[],[],[],[]];g.deck=[];g.out=[];g.jog=[];g.fam=[];g.plays=[];g.tricks=[];g.shown=g.pend=null;g.real=-1;g.lvl=0;return g;
+  g.hands=[[],[],[],[]];g.deck=[];g.out=[];g.jog=[];g.fam=[];g.plays=[];g.tricks=[];g.shown=g.pend=null;g.real=-1;g.lvl=0;g.rev=[0,0];return g;
 }
 /* pedidos dos jogadores: cid identifica o aparelho */
 function act(g,cid,a,host){
@@ -374,9 +378,11 @@ function act(g,cid,a,host){
     case'mode': if(!pode||g.phase!=='lobby'||![2,4].includes(a.n))return false;g.n=a.n;if(a.n===2)g.seats[2]=g.seats[3]=null;return true;
     case'deck': if(!pode||g.phase!=='lobby')return false;g.full=g.full?0:1;return true;
     case'start': if(!pode||!['lobby','match'].includes(g.phase))return false;
-      if(g.phase==='match'){const n=proximos(g,true);if(n){troca(g,n);return true}}
+      if(g.phase==='match'){const n=proximos(g,true);if(n){troca(g,n);return true}
+        if(temGente(g,0)||temGente(g,1))return false} // revanche não se força: as duas duplas aceitam
       for(let i=0;i<g.n;i++)g.seats[i]||=bot(g,i);start(g);return true;
     case'lobby': if(!pode)return false;g.phase='lobby';g.troca=null;g.seats.forEach(p=>{if(p)delete p.wait});g.iron=false;g.score=[0,0];g.wins=[0,0];g.plays=[];g.hands=[[],[],[],[]];g.tricks=[];g.lvl=0;g.pend=null;return true;
+    case'rev':{const t=team(s);if(!own||g.phase!=='match'||g.troca||g.rev?.[t])return false;(g.rev||=[0,0])[t]=s+1;return true}
     case'ver': if(g.seats.some(q=>q&&!q.bot&&q.id===cid)||g.pl.some(q=>q.id===cid)||g.pl.length>=MAXPL)return false;assiste(g,{id:cid,name:nm,av});return true;
     case'sai':{const l=g.pl.filter(q=>q.id===cid);l.forEach(q=>tira(g,q));return l.length>0}
     case'chama':{const e=na(g,a.k);return!!e&&e.id===cid&&chama(g,e,na(g,a.p))}
@@ -397,7 +403,7 @@ function bot(g,s){
   return{name,av,bot:1};
 }
 /* o que um aparelho pode ver: só entra o que está nesta lista. Carta dos outros vai como quantidade, nunca como carta */
-const PUBLICO=['n','full','phase','score','wins','first','turn','tricks','lvl','pend','last','ten','iron','hid','win','res','fx','fi','shown'];
+const PUBLICO=['n','full','phase','score','wins','first','turn','tricks','lvl','pend','last','ten','iron','hid','win','res','fx','fi','shown','rev'];
 function viewFor(g,cid){
   const mine=[];let espera=-1;g.seats.forEach((p,i)=>{if(i<g.n&&p&&!p.bot&&p.id===cid)p.wait?espera=i:mine.push(i)});
   const see=s=>!g.iron&&mine.includes(s)||g.phase==='ten'&&mine.some(m=>team(m)===g.ten&&team(s)===g.ten);
@@ -846,7 +852,15 @@ $('panel').onclick=async e=>{if(plClique(e))return;const b=e.target.closest('[da
   if(k==='copy'){const x=!inClaude&&location.protocol.startsWith('http')?location.href.split('#')[0]+'#'+code:code;try{await navigator.clipboard.writeText(x);b.textContent='Copiado!'}catch{b.textContent=code}}
 };
 let matchShown=0;
-let matchSig='';
+let matchSig='',revK='';
+function revanche(){
+  const R=V.rev||[0,0],gente=t=>teamSeats(V,t).some(s=>{const p=V.seats[s];return p&&!p.bot&&!p.off&&!p.wait}),nm=t=>teamSeats(V,t).map(s=>esc(V.seats[s].name)).join(' e '),ts=[0,1].filter(gente);
+  if(!ts.length)return V.manda?'<button class="btn" data-r="start">Começar outra</button>':'';
+  const meus=ts.filter(t=>!R[t]&&V.mine.some(s=>team(s)===t)),outro=ts.find(t=>R[t]&&!V.mine.some(s=>team(s)===t));
+  return(ts.length>1?`<div class="rev">${ts.map(t=>`<span class="${R[t]?'sim':''}" style="--c:var(--t${t})"><b>${nm(t)}</b>${R[t]?(V.n===4?esc(V.seats[R[t]-1].name)+' aceitou':'aceitou'):'falta aceitar'}</span>`).join('')}</div>`:'')
+   +meus.map(t=>`<button class="btn" data-r="rev" data-s="${V.mine.find(s=>team(s)===t)}">${outro!==undefined?'Aceitar revanche':'Revanche!'}${meus.length>1?' ('+nm(t)+')':''}</button>`).join('')
+   +(meus.length||!V.mine.length?'':`<p>${revOk(V)?'Começando…':V.n===4?'Esperando a outra dupla aceitar…':'Esperando o outro aceitar…'}</p>`);
+}
 function drawModal(){
   if(V.phase!=='match'){matchShown=0;matchSig=''}
   if(M==='pl'){if(V.pl.length&&(V.phase!=='match'||matchShown))return plateia();M=null}
@@ -856,8 +870,9 @@ function drawModal(){
     const t=V.res.t,ok=!V.mine.length||V.mine.some(s=>team(s)===t),T=V.troca,nomes=a=>a.map(p=>esc(p.name)).join(' e '),pe=teamSeats(V,1-t).map(s=>V.seats[s]),ns=T?T.ks.map(plK).filter(Boolean):[],eu=meuPl();
     const prox=!T?'':T.t==='vai'?`<div class="prox"><span class="fs">${ns.map(p=>face(p.av)).join('')}</span><p><b>${nomes(ns)}</b> ${ns.length>1?'entram':'entra'} no lugar de ${nomes(pe)}</p><b class="tro"></b></div>`
      :`<div class="prox"><p>${eu?'Escolham entre vocês a próxima dupla. Se não decidirem, vai por ordem de chegada.':'A plateia tá escolhendo a próxima dupla.'}</p><b class="tro"></b></div>${eu?`<div class="box">${plLista()}</div>`:''}`;
-    const h=`<div class="over"><div class="win ${T?.t==='escolhe'&&eu?'comp':''}"><div class="avs2">${teamSeats(V,t).map(s=>face(V.seats[s].av)).join('')}</div><h2>${nomes(teamSeats(V,t).map(s=>V.seats[s]))}<br>${V.n===4?'ganharam!':'ganhou!'}</h2><p class="big">${V.score[t]} a ${V.score[1-t]}</p>${prox}${V.manda?`<button class="btn" data-r="start">${T?'Começar agora':'Revanche!'}</button><button class="btn wht" data-r="lobby">Trocar as cadeiras</button>`:T?'':'<p>Esperando a revanche…</p>'}</div></div>`;
-    if(h!==matchSig){matchSig=h;el.innerHTML=h;el.onclick=e=>{if(plClique(e))return;const r=e.target.closest('[data-r]')?.dataset.r;if(r)send({t:r})}}
+    const h=`<div class="over"><div class="win ${T?.t==='escolhe'&&eu?'comp':''}"><div class="avs2">${teamSeats(V,t).map(s=>face(V.seats[s].av)).join('')}</div><h2>${nomes(teamSeats(V,t).map(s=>V.seats[s]))}<br>${V.n===4?'ganharam!':'ganhou!'}</h2><p class="big">${V.score[t]} a ${V.score[1-t]}</p>${prox}${T?(V.manda?'<button class="btn" data-r="start">Começar agora</button>':''):revanche()}${V.manda?'<button class="btn wht" data-r="lobby">Trocar as cadeiras</button>':''}</div></div>`;
+    if(h!==matchSig){matchSig=h;el.innerHTML=h;el.onclick=e=>{if(plClique(e))return;const d=e.target.closest('[data-r]')?.dataset;if(d)send(d.r==='rev'?{t:'rev',s:+d.s}:{t:d.r})}}
+    const rk=(V.rev||[]).join();if(matchShown&&rk!==revK&&V.rev?.some(Boolean))S.turn();revK=rk;
     if(!matchShown){matchShown=1;ok?S.win():S.bad();if(ok)confetti()}return}
   el.innerHTML='';
 }
@@ -890,7 +905,7 @@ function menu(){
   o.push(['Sair da mesa','red',leave]);ask(code?'Mesa '+code:'Truco mineiro',o);
 }
 function leave(){saindo=true;if(!isHost){[...V.mine,V.espera].forEach(s=>s>=0&&net?.send({t:'up',s}));net?.send({t:'sai'})}else{LS.set('mesa',null);net?.passa?.()}clearTimeout(timer);setTimeout(()=>{net?.close();location.reload()},700);}
-function rules(){modal(`<h2>Regras da mesa</h2><p><b>Da mais forte pra mais fraca:</b></p><div class="ord">${['4c','7h','As','7d','3s','2s','Ah','Ks','Js','Qs',...(V.full?['7s','6s','5s','4s']:[])].map(c=>card(c)).join('')}</div><p>As quatro primeiras são as manilhas, sempre as mesmas. Nas outras o naipe não conta. ${V.full?'Baralho cheio: 40 cartas.':'Baralho vazio: sem 4, 5, 6 e 7, só ficam os que são manilha.'}</p><ul><li>Melhor de três rodadas. A mão vale 1, com canga ou sem, e o jogo vai até 12.</li><li>Truco vale 3, seis vale 6, nove vale 9, doze vale 12. Quem decide é o próximo depois de quem pediu, sozinho. Quem corre entrega o valor anterior.</li><li><b>Canga:</b> empatou a primeira, todo mundo põe as duas cartas viradas na mesa, a mais forte embaixo. Quem jogou a carta que empatou revela primeiro, e segue a roda. Sai sempre a mais forte. Você continua vendo a sua mão embaixo, só na sua tela. A maior leva a mão, e cada um pode pedir truco na sua vez.</li><li>Cangou de novo, vale a carta que sobrou. Tudo empatado, ninguém marca.</li><li>Se alguém já levou a primeira e empata depois, ganha quem levou a primeira.</li><li>Da segunda rodada em diante dá pra esconder a carta: ela vai virada e perde de qualquer uma.</li><li><b>Plateia:</b> entrou com a mesa cheia, você assiste. Quem está na plateia se chama pra fechar dupla, e quando a partida acaba a primeira dupla entra no lugar de quem perdeu. Quem perdeu vai pra plateia.</li><li><b>Tempo:</b> cada um tem 1 minuto pra escolher. Se zerar, o jogo escolhe pela pessoa, sem pedir truco nem aumentar.</li><li><b>Família real:</b> veio só figura (rei, dama ou valete), mesmo repetida? Antes da primeira carta, dá pra mostrar pra todo mundo e trocar as três. Caiu de novo, pode trocar de novo. Na mão de onze, só a dupla que não está com 11 pode trocar. Não vale na mão de ferro.</li><li>Mão de onze: com 11 pontos, a dupla vê as cartas do parceiro e o primeiro dela a jogar decide. Jogar vale 3, correr dá 1 pros outros. Não tem truco.</li><li><b>Mão de ferro:</b> onze a onze, ninguém vê carta nenhuma, nem as próprias. Ficam todas viradas pra baixo, cada um escolhe uma na sorte e ela vira na mesa. Sem truco. Quem ganhar a mão leva o jogo, e no fim aparecem as cartas de todo mundo.</li></ul><button class="btn red" data-i="x">Entendi</button>`,closeM)}
+function rules(){modal(`<h2>Regras da mesa</h2><p><b>Da mais forte pra mais fraca:</b></p><div class="ord">${['4c','7h','As','7d','3s','2s','Ah','Ks','Js','Qs',...(V.full?['7s','6s','5s','4s']:[])].map(c=>card(c)).join('')}</div><p>As quatro primeiras são as manilhas, sempre as mesmas. Nas outras o naipe não conta. ${V.full?'Baralho cheio: 40 cartas.':'Baralho vazio: sem 4, 5, 6 e 7, só ficam os que são manilha.'}</p><ul><li>Melhor de três rodadas. A mão vale 1, com canga ou sem, e o jogo vai até 12.</li><li>Truco vale 3, seis vale 6, nove vale 9, doze vale 12. Quem decide é o próximo depois de quem pediu, sozinho. Quem corre entrega o valor anterior.</li><li><b>Canga:</b> empatou a primeira, todo mundo põe as duas cartas viradas na mesa, a mais forte embaixo. Quem jogou a carta que empatou revela primeiro, e segue a roda. Sai sempre a mais forte. Você continua vendo a sua mão embaixo, só na sua tela. A maior leva a mão, e cada um pode pedir truco na sua vez.</li><li>Cangou de novo, vale a carta que sobrou. Tudo empatado, ninguém marca.</li><li>Se alguém já levou a primeira e empata depois, ganha quem levou a primeira.</li><li>Da segunda rodada em diante dá pra esconder a carta: ela vai virada e perde de qualquer uma.</li><li><b>Plateia:</b> entrou com a mesa cheia, você assiste. Quem está na plateia se chama pra fechar dupla, e quando a partida acaba a primeira dupla entra no lugar de quem perdeu. Quem perdeu vai pra plateia.</li><li><b>Revanche:</b> acabou a partida e não tem ninguém de próxima? Um de cada dupla aceita e começa outra.</li><li><b>Tempo:</b> cada um tem 1 minuto pra escolher. Se zerar, o jogo escolhe pela pessoa, sem pedir truco nem aumentar.</li><li><b>Família real:</b> veio só figura (rei, dama ou valete), mesmo repetida? Antes da primeira carta, dá pra mostrar pra todo mundo e trocar as três. Caiu de novo, pode trocar de novo. Na mão de onze, só a dupla que não está com 11 pode trocar. Não vale na mão de ferro.</li><li>Mão de onze: com 11 pontos, a dupla vê as cartas do parceiro e o primeiro dela a jogar decide. Jogar vale 3, correr dá 1 pros outros. Não tem truco.</li><li><b>Mão de ferro:</b> onze a onze, ninguém vê carta nenhuma, nem as próprias. Ficam todas viradas pra baixo, cada um escolhe uma na sorte e ela vira na mesa. Sem truco. Quem ganhar a mão leva o jogo, e no fim aparecem as cartas de todo mundo.</li></ul><button class="btn red" data-i="x">Entendi</button>`,closeM)}
 }
 </script>
 </body>
