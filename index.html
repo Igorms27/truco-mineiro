@@ -183,7 +183,7 @@ const novoJogo=()=>({n:4,full:0,seats:[null,null,null,null],phase:'lobby',score:
 const fx=(g,o)=>{g.fx.push({i:++g.fi,...o});if(g.fx.length>6)g.fx.shift()};
 function deal(g){
   const d=embaralha(baralho(g.full));g.seats.forEach(p=>{if(p)delete p.wait});g.troca=null;g.jog=[];g.pl.filter(p=>p.off).forEach(p=>tira(g,p));
-  g.first=(g.first+1)%g.n;g.turn=g.first;g.hands=[0,1,2,3].map(s=>s<g.n?d.splice(0,3):[]);g.deck=d;g.out=[];g.fam=[];g.real=-1;g.shown=null;
+  g.first=(g.first+1)%g.n;g.turn=g.first;g.hands=[0,1,2,3].map(s=>s<g.n?d.splice(0,3):[]);g.deck=d;g.out=[];g.fam=[];g.vis=[];g.real=-1;g.shown=null;
   g.plays=[];g.tricks=[];g.pend=null;g.last=-1;g.win=-1;g.res=null;g.hid++;
   const t=[g.score[0]===11,g.score[1]===11];g.iron=t[0]&&t[1];g.ten=g.iron?-1:t[0]?0:t[1]?1:-1;
   g.lvl=0;g.phase='deal';if(g.iron)fx(g,{t:'iron'});
@@ -235,7 +235,7 @@ function closeTrick(g){
 function play(g,s,c,cov){
   if(cangada(g)&&g.hands[s].length)c=maior(g.hands[s]);
   if(g.phase!=='play'||g.turn!==s||!g.hands[s].includes(c)||cov&&!canCover(g))return false;
-  g.hands[s]=g.hands[s].filter(x=>x!==c);g.plays.push({s,c,cov:cov?1:0});if(g.iron)(g.jog||=[]).push({s,c,r:g.tricks.length+1});
+  g.hands[s]=g.hands[s].filter(x=>x!==c);g.plays.push({s,c,cov:cov?1:0});if(!cov)(g.vis||=[]).push(c);if(g.iron)(g.jog||=[]).push({s,c,r:g.tricks.length+1});
   if(!cov&&c==='4c')fx(g,{t:'zap',s});
   if(g.plays.length===g.n){if(g.iron||cangada(g))g.phase='flip';else closeTrick(g)}else g.turn=(g.turn+1)%g.n;
   return true;
@@ -310,7 +310,7 @@ function auto(g){
   if(g.phase==='play'&&isBot(g,g.turn))return[900+Math.random()*900,()=>botPlay(g,g.turn)];
   const d=decide(g);
   if(g.phase==='reply'&&isBot(g,d))return[1900,()=>botReply(g,d)];
-  if(g.phase==='ten'&&isBot(g,d))return[1800,()=>tenReply(g,d,Math.max(...teamSeats(g,g.ten).map(s=>power(g,s)))>.45)];
+  if(g.phase==='ten'&&isBot(g,d))return[1800,()=>tenReply(g,d,valeOnze(g,d))];
   return null;
 }
 /* de quem o jogo está esperando uma escolha (-1: ninguém) */
@@ -321,30 +321,68 @@ function forced(g){
   fx(g,{t:'say',s,x:'Demorei demais!'});
   if(g.phase==='play')botPlay(g,s,true);
   else if(g.phase==='real')royal(g,s,true);
-  else if(g.phase==='reply')reply(g,s,power(g,s)>.85?'y':'n');
-  else tenReply(g,s,Math.max(...teamSeats(g,g.ten).map(q=>power(g,q)))>.45);
+  else if(g.phase==='reply')reply(g,s,aceita(g,s,chance(g,s))?'y':'n');
+  else tenReply(g,s,valeOnze(g,s));
 }
-function power(g,s){
-  const t=team(s),cs=[...g.hands[s],...g.plays.filter(p=>p.s===s&&!p.cov).map(p=>p.c)].map(force).sort((a,b)=>b-a);
-  if(cangada(g))return Math.max(0,(cs[0]||0)-7)/4.5;
-  let p=0;cs.slice(0,2).forEach(f=>p+=Math.max(0,f-(g.full?6:7))/8);
-  if(g.tricks[0]===t)p+=.6;else if(g.tricks[0]===1-t)p-=.35;
-  return p;
+/* ---- cabeça do robô ----
+   Ele só usa o que uma pessoa na cadeira dele saberia: a própria mão, o que já apareceu na mesa e, na mão de onze, as cartas do parceiro.
+   As outras cartas ele imagina: sorteia várias distribuições possíveis, joga cada uma até o fim e vê quantas vezes ganha. */
+const SIMS=90;
+/* escolha simples de carta, usada dentro das simulações */
+function simples(h,plays,tricks,s,n){
+  h=[...h].sort((a,b)=>force(a)-force(b));const t=team(s),ult=plays.length===n-1;
+  if(tricks.length&&tricks[tricks.length-1]<0)return h[h.length-1];
+  if(!plays.length)return tricks.length===1&&tricks[0]===t?h[0]:h[h.length-1];
+  const f=p=>p.cov?0:force(p.c),best=Math.max(...plays.map(f)),top=plays.filter(p=>f(p)===best),meu=top.every(p=>team(p.s)===t);
+  if(meu&&(ult||best>=10))return h[0];
+  return h.find(x=>force(x)>best)||(!tricks.length||tricks[0]===t?h.find(x=>force(x)===best):0)||h[0];
+}
+/* joga a mão até o fim: 1 ganhou, 0 perdeu, .5 ninguém */
+function simula(n,hands,plays,tricks,turn,t){
+  for(;;){
+    while(plays.length<n){const c=simples(hands[turn],plays,tricks,turn,n);if(!c)return .5;hands[turn]=hands[turn].filter(x=>x!==c);plays.push({s:turn,c});turn=(turn+1)%n}
+    const q={plays,tricks};closeTrick(q);const w=handWinner(tricks);if(w!==null)return w<0?.5:w===t?1:0;
+    plays=[];turn=q.next;
+  }
+}
+/* chance de ganhar a mão. Com cartas em cs, devolve a chance de cada uma se for jogada agora */
+function chance(g,s,cs){
+  const meu=g.hands[s],par=g.ten===team(s)&&g.n===4?(s+2)%4:-1,fora=new Set([...meu,...(par>=0?g.hands[par]:[]),...(g.vis||[]),...(g.out||[])]);
+  const resto=baralho(g.full).filter(c=>!fora.has(c)),op=cs||[null],soma=op.map(()=>0);
+  for(let k=0;k<SIMS;k++){
+    for(let i=resto.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[resto[i],resto[j]]=[resto[j],resto[i]]}
+    let o=0;const hs=g.hands.map((h,q)=>q===s||q===par?h:resto.slice(o,o+=h.length));
+    op.forEach((c,i)=>{const h=hs.map(x=>[...x]),pl=g.plays.map(p=>({...p}));let t=g.turn;if(c){h[s]=h[s].filter(x=>x!==c);pl.push({s,c});t=(t+1)%g.n}
+      soma[i]+=simula(g.n,h,pl,[...g.tricks],t,team(s))});
+  }
+  const v=soma.map(x=>x/SIMS);return cs?v:v[0];
+}
+/* chance de levar a partida com esse placar, pra pesar quanto vale correr ou arriscar */
+const levar={};
+function leva(a,b){if(a>=12)return 1;if(b>=12)return 0;const k=a*13+b;return levar[k]??=.65*(leva(a+1,b)+leva(a,b+1))/2+.35*(leva(a+3,b)+leva(a,b+3))/2}
+const placar=(g,t,v,ganhou)=>leva(g.score[t]+(ganhou?v:0),g.score[1-t]+(ganhou?0:v));
+const aposta=(g,t,v,p)=>p*placar(g,t,v,1)+(1-p)*placar(g,t,v,0);
+/* quem pediu costuma ter carta, então desconta um pouco da própria chance */
+const aceita=(g,s,p)=>aposta(g,team(s),VAL[g.pend.lvl],Math.max(0,p-.08))>placar(g,team(s),VAL[g.lvl],0);
+const valeOnze=(g,s)=>aposta(g,g.ten,VAL[1],chance(g,s))>placar(g,g.ten,VAL[0],0);
+function querTruco(g,s,p){
+  const t=team(s),v=VAL[g.lvl],n=VAL[g.lvl+1];if(g.score[t]+v>=12)return false; // já leva o jogo com o que tá valendo
+  if(aposta(g,t,n,Math.max(0,p-.12))>aposta(g,t,v,p)&&p>.62)return Math.random()<(p>.8?.5:.3);
+  // blefe: raro, só com alguma chance de verdade e com manilha que ninguém viu ainda pra assustar
+  const soltas=Object.keys(MAN).filter(c=>!(g.vis||[]).includes(c)&&!(g.out||[]).includes(c)).length;
+  return p>.2&&p<.5&&soltas>=2&&g.lvl<2&&Math.random()<.05;
 }
 function botReply(g,s){
-  const p=power(g,s)+Math.random()*.35-(g.pend.lvl-1)*.12;
-  reply(g,s,p>1.75&&g.pend.lvl<4?'r':p>.85?'y':'n');
+  const p=chance(g,s);
+  reply(g,s,!aceita(g,s,p)?'n':p>.8&&g.pend.lvl<4&&g.score[team(s)]+VAL[g.pend.lvl]<12&&Math.random()<.6?'r':'y');
 }
 function botPlay(g,s,quiet){
-  if(!quiet&&canRaise(g,s)){const p=power(g,s);if((p>1.2&&Math.random()<.45)||Math.random()<.03)return raise(g,s)}
-  const h=[...g.hands[s]].sort((a,b)=>force(a)-force(b)),best=Math.max(0,...g.plays.map(p=>p.cov?0:force(p.c)));
-  const top=g.plays.filter(p=>!p.cov&&force(p.c)===best),mine=top.length>0&&top.every(p=>team(p.s)===team(s));
-  let c;
+  const h=[...g.hands[s]].sort((a,b)=>force(a)-force(b));let c;
+  if(!quiet&&canRaise(g,s)&&querTruco(g,s,chance(g,s)))return raise(g,s);
   if(g.iron)c=pick(h);
   else if(cangada(g))c=maior(h);
-  else if(!g.plays.length)c=g.tricks[0]===team(s)&&g.tricks.length===1?h[0]:h[h.length-1];
-  else if(mine&&(g.plays.length===g.n-1||best>=10))c=h[0];
-  else c=h.find(x=>force(x)>best)||(g.tricks[0]===team(s)||!g.tricks.length?h.find(x=>force(x)===best):0)||h[0];
+  else if(h.length===1)c=h[0];
+  else{const v=chance(g,s,h),m=Math.max(...v);c=h[v.findIndex(x=>x>=m-.025)]} // empate técnico: guarda a mais forte
   if(!quiet&&Math.random()<.06)fx(g,{t:'say',s,x:pick(FALAS)});
   return play(g,s,c,false);
 }
@@ -358,7 +396,7 @@ function passa(g,cid){
     const t=g.score.findIndex(x=>x>=12);
     if(t>=0){g.wins[t]++;g.res={t};g.phase='match'}else{if(g.phase!=='hand')g.first=(g.first-1+g.n)%g.n;g.phase='passa';g.iron=false;g.ten=-1}
   }
-  g.hands=[[],[],[],[]];g.deck=[];g.out=[];g.jog=[];g.fam=[];g.plays=[];g.tricks=[];g.shown=g.pend=null;g.real=-1;g.lvl=0;g.rev=[0,0];return g;
+  g.hands=[[],[],[],[]];g.deck=[];g.out=[];g.jog=[];g.fam=[];g.vis=[];g.plays=[];g.tricks=[];g.shown=g.pend=null;g.real=-1;g.lvl=0;g.rev=[0,0];return g;
 }
 /* pedidos dos jogadores: cid identifica o aparelho */
 function act(g,cid,a,host){
