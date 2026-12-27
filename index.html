@@ -65,6 +65,7 @@ label{font-weight:700;display:grid;gap:4px}
 #val{background:var(--cream);border-radius:14px;padding:4px 10px;text-align:center;display:grid;align-content:center;font-weight:700;font-size:13px;line-height:1.1;box-shadow:0 3px 0 #0005}
 #val b{font:400 24px/1 Chango,sans-serif;color:var(--red)}
 .dots{display:flex;gap:4px;justify-content:center;margin-top:3px}.dots i{width:10px;height:10px;border-radius:50%;background:#d9c79a}
+#bSom{position:fixed;top:16px;right:16px;z-index:5;width:52px;height:52px;border-radius:16px;background:var(--cream);padding:0;box-shadow:0 3px 0 #0005;display:grid;place-items:center}
 #menu{width:44px;border-radius:14px;background:var(--cream);font-weight:800;padding:0;box-shadow:0 3px 0 #0005;display:grid;place-items:center}
 #table{position:absolute;filter:none}
 #table svg{width:100%;height:100%;display:block;overflow:visible}
@@ -149,7 +150,7 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 <body>
 <svg id="floor" preserveAspectRatio="xMidYMid slice" viewBox="0 0 900 900" aria-hidden="true"></svg><div id="shade"></div>
 
-<main id="home"><div class="sign"><div>
+<main id="home"><button id="bSom" aria-label="Som e música"><svg width="26" height="24" viewBox="0 0 26 24"><path d="M2 8.5v7h5l7 5.5V3L7 8.5z" fill="#2b120c"/><path d="M18 8q3 4 0 8M21.500 4.500q6 7.500 0 15" fill="none" stroke="#2b120c" stroke-width="2.600" stroke-linecap="round"/></svg></button><div class="sign"><div>
   <div class="fan" id="fan" aria-hidden="true"></div>
   <h1>Truco<small>mineiro, uai</small></h1>
   <label for="name">Seu nome<input id="name" maxlength="12" autocomplete="off" placeholder="Zé do Zap"></label>
@@ -614,8 +615,8 @@ const audio=()=>{try{
   if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();mesaSom=ac.createDynamicsCompressor();mesaSom.threshold.value=-14;mesaSom.ratio.value=5;volE=ac.createGain();volM=ac.createGain();volE.gain.value=ganho(vol.e);volM.gain.value=ganho(vol.m);mesaSom.connect(volE);volE.connect(ac.destination);volM.connect(ac.destination);
     for(const k in SOM)ac.decodeAudioData(Uint8Array.from(atob(SOM[k]),c=>c.charCodeAt(0)).buffer,b=>{ // acha a batida, pra ela cair na hora certa da animação
       const a=b.getChannelData(0);let p=0,i=0;for(const x of a)p=Math.max(p,Math.abs(x));while(Math.abs(a[i])<p*.3)i++;buf[k]={b,on:i/b.sampleRate}},()=>{})}
-  if(ac.state==='suspended')ac.resume().catch(()=>{});musica()}catch{}};
-addEventListener('pointerdown',audio);addEventListener('keydown',audio);
+  if(ac.state!=='running')ac.resume().catch(()=>{});musica()}catch{}};
+for(const e of ['pointerdown','click','touchend','keydown'])addEventListener(e,audio); // o navegador só libera som depois do primeiro toque da pessoa
 function sai(n,v,pan){const g=ac.createGain();g.gain.value=v;let o=g;if(pan&&ac.createStereoPanner){o=ac.createStereoPanner();o.pan.value=Math.max(-.7,Math.min(.7,pan));g.connect(o)}n.connect(g);o.connect(mesaSom)}
 /* toca uma gravação com a batida em t segundos; sorteia entre as variações sem repetir a última */
 function toca(ks,t=0,v=1,{pan=0,tom=1}={}){if(!vol.e||!ac)return;const l=ks.split(' ').filter(k=>buf[k]&&(k!==ult[ks]||!ks.includes(' ')));if(!l.length)return;
@@ -673,8 +674,8 @@ async function compoe(){
 }
 let musicaOn=0;
 function musica(){
-  if(musicaOn||!ac||!vol.m||$('game').hidden)return;musicaOn=1;
-  compoe().then(b=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(1,ac.currentTime+3);s.connect(g);g.connect(volM);s.start()},()=>{musicaOn=0});
+  if(musicaOn||!ac||!vol.m)return;musicaOn=1;
+  compoe().then(b=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(1,ac.currentTime+1.5);s.connect(g);g.connect(volM);s.start()},()=>{musicaOn=0});
 }
 
 /* ---------- rede ---------- */
@@ -748,7 +749,7 @@ $('name').oninput=()=>{me.name=$('name').value.trim();LS.set('name',me.name)};
 const hmsg=x=>$('hmsg').textContent=x;
 function named(){if(me.name)return true;hmsg('Põe seu nome aí primeiro, uai.');$('name').focus();return false}
 let busy=false;
-async function enter(fn,txt){if(busy)return;busy=true;hmsg(txt);try{await fn();hmsg('');$('home').hidden=true;$('game').hidden=false;musica();layout();if(V)draw(true);try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}}catch(e){hmsg(e.message||'Deu ruim. Tenta de novo.');isHost=false;G=null;V=null}busy=false}
+async function enter(fn,txt){if(busy)return;busy=true;hmsg(txt);try{await fn();hmsg('');$('home').hidden=true;$('game').hidden=false;layout();if(V)draw(true);try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}}catch(e){hmsg(e.message||'Deu ruim. Tenta de novo.');isHost=false;G=null;V=null}busy=false}
 async function open(c,g){isHost=true;code=c;G=g;G.dono=cid;G.clk=null;V=P=null;cur=null;seen=null;net=c?await hostNet(c):null;
   for(const p of G.seats)if(p&&!p.bot&&p.id!==cid)p.off=1;
   G.pl||=[];G.pk||=0;G.troca=null;for(const p of G.pl)if(p.id!==cid)p.off=1;changed()}
@@ -1030,6 +1031,7 @@ function revanche(){
    +(meus.length||!V.mine.length?'':`<p>${revOk(V)?'Começando…':V.n===4?'Esperando a outra dupla aceitar…':'Esperando o outro aceitar…'}</p>`);
 }
 function drawModal(){
+  if(!V)return;
   if(V.phase!=='match'){matchShown=0;matchSig=''}
   if(M==='pl'){if(V.pl.length&&(V.phase!=='match'||matchShown))return plateia();M=null}
   if(M)return;const el=$('modal');
@@ -1071,12 +1073,17 @@ function menu(){
   const o=[['Regras e força das cartas','',rules]];
   if(V.manda&&V.phase!=='lobby')o.push(['Voltar pra escolha de cadeiras','wht',()=>send({t:'lobby'})]);
   o.push(['Sair da mesa','red',leave]);
-  ask(code?'Mesa '+code:'Truco mineiro',o,`<div class="vols">${[['e','Sons do jogo'],['m','Música']].map(([k,t])=>`<label for="vol${k}">${t}<output id="out${k}"></output></label><input type="range" id="vol${k}" min="0" max="100" step="5" value="${vol[k]}">`).join('')}</div>`);
+  ask(code?'Mesa '+code:'Truco mineiro',o,barras());ligaBarras();
+}
+const barras=()=>`<div class="vols">${[['e','Sons do jogo'],['m','Música']].map(([k,t])=>`<label for="vol${k}">${t}<output id="out${k}"></output></label><input type="range" id="vol${k}" min="0" max="100" step="5" value="${vol[k]}">`).join('')}</div>`;
+function ligaBarras(){
   for(const k of ['e','m']){const i=$('vol'+k),pinta=()=>{$('out'+k).textContent=vol[k]?vol[k]+'%':'desligado';i.style.setProperty('--v',vol[k]+'%')};
     pinta();i.oninput=()=>{volume(k,+i.value);pinta()};if(k==='e')i.onchange=()=>S.card()} // solta a barra e ouve uma carta, pra medir
 }
+$('bSom').onclick=()=>{ask('Som e música',[],barras());ligaBarras()};
 function leave(){saindo=true;if(!isHost){[...V.mine,V.espera].forEach(s=>s>=0&&net?.send({t:'up',s}));net?.send({t:'sai'})}else{LS.set('mesa',null);net?.passa?.()}clearTimeout(timer);setTimeout(()=>{net?.close();location.reload()},700);}
 function rules(){modal(`<h2>Regras da mesa</h2><p><b>Da mais forte pra mais fraca:</b></p><div class="ord">${['4c','7h','As','7d','3s','2s','Ah','Ks','Js','Qs',...(V.full?['7s','6s','5s','4s']:[])].map(c=>card(c)).join('')}</div><p>As quatro primeiras são as manilhas, sempre as mesmas. Nas outras o naipe não conta. ${V.full?'Baralho cheio: 40 cartas.':'Baralho vazio: sem 4, 5, 6 e 7, só ficam os que são manilha.'}</p><ul><li>Melhor de três rodadas. A mão vale 1, com canga ou sem, e o jogo vai até 12.</li><li>Truco vale 3, seis vale 6, nove vale 9, doze vale 12. A dupla decide junta: um responde e o parceiro confirma. Se ele discordar, responde outra coisa e o primeiro confirma. O outro time não vê a conversa. Quem corre entrega o valor anterior.</li><li><b>Canga:</b> empatou a primeira, todo mundo põe as duas cartas viradas na mesa, a mais forte embaixo. Quem jogou a carta que empatou revela primeiro, e segue a roda. Sai sempre a mais forte. Você continua vendo a sua mão embaixo, só na sua tela. A maior leva a mão, e cada um pode pedir truco na sua vez.</li><li>Cangou de novo, vale a carta que sobrou. Tudo empatado, ninguém marca.</li><li>Se alguém já levou a primeira e empata depois, ganha quem levou a primeira.</li><li>Da segunda rodada em diante dá pra esconder a carta: ela vai virada e perde de qualquer uma.</li><li><b>Plateia:</b> entrou com a mesa cheia, você assiste. Quem está na plateia se chama pra fechar dupla, e quando a partida acaba a primeira dupla entra no lugar de quem perdeu. Quem perdeu vai pra plateia.</li><li><b>Revanche:</b> acabou a partida e não tem ninguém de próxima? Um de cada dupla aceita e começa outra.</li><li><b>Tempo:</b> cada um tem 1 minuto pra escolher. Se zerar, o jogo escolhe pela pessoa, sem pedir truco nem aumentar. Se faltou só o parceiro confirmar, vale o que o primeiro falou.</li><li><b>Família real:</b> veio só figura (rei, dama ou valete), mesmo repetida? Antes da primeira carta, dá pra mostrar pra todo mundo e trocar as três. Caiu de novo, pode trocar de novo. Na mão de onze, só a dupla que não está com 11 pode trocar. Não vale na mão de ferro.</li><li>Mão de onze: com 11 pontos, a dupla vê as cartas do parceiro, um diz se joga ou corre e o outro confirma. Jogar vale 3, correr dá 1 pros outros. Não tem truco.</li><li><b>Mão de ferro:</b> onze a onze, ninguém vê carta nenhuma, nem as próprias. Ficam todas viradas pra baixo, cada um escolhe uma na sorte e ela vira na mesa. Sem truco. Quem ganhar a mão leva o jogo, e no fim aparecem as cartas de todo mundo.</li></ul><button class="btn red" data-i="x">Entendi</button>`,closeM)}
+audio(); // já deixa a música pronta na primeira tela
 }
 </script>
 </body>
