@@ -511,7 +511,7 @@ const PUBLICO=['n','full','phase','score','wins','first','turn','tricks','lvl','
 function viewFor(g,cid){
   const mine=[];let espera=-1;g.seats.forEach((p,i)=>{if(i<g.n&&p&&!p.bot&&p.id===cid)p.wait?espera=i:mine.push(i)});
   const see=s=>!g.iron&&mine.includes(s)||g.phase==='ten'&&mine.some(m=>team(m)===g.ten&&team(s)===g.ten);
-  const v={mine,espera,manda:manda(g,cid)?1:0,left:g.clk?g.clk.left:0,real:mine.includes(g.real)?g.real:-1};for(const k of PUBLICO)v[k]=g[k];
+  const v={mine,espera,manda:manda(g,cid)?1:0,left:g.clk?Math.max(0,g.clk.end-Date.now()):0,real:mine.includes(g.real)?g.real:-1};for(const k of PUBLICO)v[k]=g[k];
   v.seats=g.seats.map(p=>p&&{name:p.name,av:p.av,bot:p.bot?1:0,off:p.off?1:0,wait:p.wait?1:0});
   // mão de ferro acabou: aí sim todo mundo vê as cartas de todos (r: rodada em que saiu, 0: não jogou)
   if(g.iron&&g.phase==='hand')v.ferro=g.hands.slice(0,g.n).map((h,s)=>[...(g.jog||[]).filter(j=>j.s===s).map(j=>({c:j.c,r:j.r})),...h.map(c=>({c,r:0}))]);
@@ -790,21 +790,24 @@ async function joinNet(c){
   return{send(a){if(k?.open)k.send({a})},close(){dead=true;clearInterval(iv);peer.destroy()}};
 }
 /* ---------- dono da mesa ---------- */
-let timer,cenaAte=0;const CENA=4000;
+let timer,conta=null,esperaAte=0,cenaAte=0;const CENA=4000;
 const online=(id,on)=>{let c=false;for(const p of G.seats)if(p&&!p.bot&&p.id===id&&id!==cid&&!!p.off===on){p.off=on?0:1;c=true}
   for(const p of G.pl)if(p.id===id&&id!==cid&&!!p.off===on){p.off=on?0:1;c=true}return c};
 function got(id,a){const r=act(G,id,a,id===cid);if(r==='soft')publish();else if(r)changed()}
 const LIMITE=()=>window.LIMITE||60000;
-function publish(){if(G.clk)G.clk.left=Math.max(0,G.clk.end-Date.now());cofre.por({code,G});net?.push?.();show(viewFor(G,cid))}
+/* guarda a mesa no navegador do dono. O tempo vai junto: se ele sair da página e voltar, a conta segue de onde estava */
+function guarda(){const c=G.clk||conta;G.falta=c&&{k:c.k,left:Math.max(0,c.end-Date.now())};cofre.por({code,G})}
+addEventListener('pagehide',()=>{if(isHost&&G&&!saindo)guarda()});
+function publish(){guarda();net?.push?.();show(viewFor(G,cid))}
 function changed(){
   clearTimeout(timer);if(G.cena){G.cena=0;cenaAte=Date.now()+CENA}
-  const n=auto(G),q=n?-1:quem(G),folga=Math.max(0,cenaAte-Date.now()); // a mesa espera a cena do zap acabar
-  if(q<0)G.clk=null;
+  const n=auto(G),q=n?-1:quem(G),espera=n&&G.seats[quem(G)]?.off?Math.max(0,esperaAte-Date.now()):0,folga=Math.max(0,cenaAte-Date.now()); // a mesa espera a cena do zap acabar
+  if(q<0){G.clk=null;if(!G.seats[quem(G)]?.off)conta=null}
   else{const junto=G.phase==='reply'||G.phase==='ten',k=[G.hid,G.phase,junto?'':q,G.tricks.length,G.plays.length,G.pend?.lvl,G.out?.length].join(); // a dupla tem um tempo só pra decidir: a resposta de um não recomeça a conta
-    if(G.clk?.k!==k)G.clk={k,end:Date.now()+LIMITE()+folga}}
+    if(conta?.k!==k)conta={k,end:Date.now()+LIMITE()+folga};G.clk=conta} // mesma vez, mesma conta: sair e voltar não recomeça
   publish();
   clearTimeout(timer); // alguém pode ter caído durante o envio e já ter armado outro
-  if(n)timer=setTimeout(()=>{n[1]();changed()},n[0]+folga);
+  if(n)timer=setTimeout(()=>{n[1]();changed()},Math.max(n[0]+folga,espera));
   else if(G.clk)timer=setTimeout(()=>{forced(G);changed()},Math.max(0,G.clk.end-Date.now()));
 }
 const send=a=>{if(isHost)got(cid,a);else net?.send(a)};
@@ -822,6 +825,7 @@ function named(){if(me.name)return true;hmsg('Põe seu nome aí primeiro, uai.')
 let busy=false;
 async function enter(fn,txt){if(busy)return;busy=true;hmsg(txt);try{await fn();hmsg('');$('home').hidden=true;$('game').hidden=false;layout();if(V)draw(true);setTimeout(carrega3d,1200);try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}}catch(e){hmsg(e.message||'Deu ruim. Tenta de novo.');isHost=false;G=null;V=null}busy=false}
 async function open(c,g){isHost=true;code=c;G=g;G.dono=cid;G.clk=null;V=P=null;cur=null;seen=null;net=c?await hostNet(c):null;
+  conta=g.falta?{k:g.falta.k,end:Date.now()+g.falta.left}:null;esperaAte=Date.now()+15000; // o dono voltou: dá tempo do pessoal reconectar antes de o robô jogar por eles
   for(const p of G.seats)if(p&&!p.bot&&p.id!==cid)p.off=1;
   G.pl||=[];G.pk||=0;G.troca=null;for(const p of G.pl)if(p.id!==cid)p.off=1;changed()}
 /* o dono saiu e a mesa ficou comigo */
