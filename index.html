@@ -800,7 +800,8 @@ function changed(){
   clearTimeout(timer);if(G.cena){G.cena=0;cenaAte=Date.now()+CENA}
   const n=auto(G),q=n?-1:quem(G),folga=Math.max(0,cenaAte-Date.now()); // a mesa espera a cena do zap acabar
   if(q<0)G.clk=null;
-  else{const k=[G.hid,G.phase,q,G.tricks.length,G.plays.length,G.pend?.lvl,G.out?.length,G.prop?1:0].join();if(G.clk?.k!==k)G.clk={k,end:Date.now()+LIMITE()+folga}}
+  else{const junto=G.phase==='reply'||G.phase==='ten',k=[G.hid,G.phase,junto?'':q,G.tricks.length,G.plays.length,G.pend?.lvl,G.out?.length].join(); // a dupla tem um tempo só pra decidir: a resposta de um não recomeça a conta
+    if(G.clk?.k!==k)G.clk={k,end:Date.now()+LIMITE()+folga}}
   publish();
   clearTimeout(timer); // alguém pode ter caído durante o envio e já ter armado outro
   if(n)timer=setTimeout(()=>{n[1]();changed()},n[0]+folga);
