@@ -120,6 +120,7 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 .panel{position:absolute;left:50%;translate:-50% 0;width:min(420px,calc(100% - 20px));background:var(--cream);border-radius:20px;padding:14px;z-index:22;box-shadow:0 0 0 4px var(--ink),0 12px 0 #0004;display:grid;gap:10px;text-align:center}
 .panel h2{font-size:22px}.panel p{margin:0;font-weight:700}
 .panel .row .btn{padding:8px 6px}.panel .prop{overflow-wrap:anywhere}
+.wide .falas::after{content:'';position:absolute;left:100%;bottom:14px;border:10px solid transparent;border-left-color:var(--ink);margin-left:3px}.wide .falas .btn{padding:6px 4px;font-size:clamp(13px,1.2vw,16px);line-height:1.15}
 .votos{display:grid;grid-template-columns:1fr 1fr;gap:8px}.voto{display:flex;align-items:center;gap:8px;text-align:left;background:#fff;border-radius:14px;padding:6px 10px;min-width:0;line-height:1.15;font-size:14px;border:3px dashed #d8c69a}.voto .fs{width:36px;height:36px;flex:none}.voto .fs svg{display:block;width:100%;height:100%}.voto>span:last-child{min-width:0}.voto b,.voto i{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.voto i{font-style:normal;font-weight:800;font-size:17px}
 .v-grn{border:3px solid #1c9a4d;background:#dff5e4}.v-grn i{color:#0c6b33}.v-wht{border:3px solid #7a5a2c;background:#f3e6c4}.v-red{border:3px solid #e2382a;background:#ffe3df}.v-red i{color:#b3200f}
 .ops{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:4px}.ops .btn{position:relative;padding:12px 4px 9px;display:grid;gap:3px;justify-items:center;align-content:center;line-height:1.1}.ops .btn b{font-size:18px;white-space:nowrap}.ops .btn small{font-size:12.500px;font-weight:700;opacity:.9}.ops kbd{margin-left:5px}
@@ -1073,7 +1074,10 @@ function drawPanel(){
   }else if(V.phase==='play'&&pilha(V)&&V.turn===cur&&!phrases){
     const ld=lado(),mini=ld&&ld.w<230;
     h=`<div class="panel ${mini?'mini':''}" id="rev" style="bottom:${ld?74:82+L.hw*.2}px${ld?`;left:${ld.p}px;width:${ld.w}px`:''}"><p>${mini?'Sua vez!':(V.plays.length?'Sua vez!':'Você cangou, começa por você!')+' '+(V.hands[cur].length>1?'A mais forte tá embaixo.':'É a sua última carta.')}</p><button class="btn red" data-p="v">REVELAR<kbd>R</kbd></button></div>`;
-  }else if(phrases&&cur!==null&&!curtain)h=`<div class="panel" style="bottom:70px"><div class="row" style="flex-wrap:wrap;gap:8px">${FALAS.map((f,i)=>`<button class="btn wht" style="flex:1 1 44%" data-p="s${i}">${f}</button>`).join('')}</div></div>`;
+  }else if(phrases&&cur!==null&&!curtain){
+    /* no PC as falas abrem coladas à esquerda do botão Falar, sem cobrir a mão */
+    const b=$('acts').querySelector('[data-a=say]'),x=Math.round(Math.min(b?b.getBoundingClientRect().left:L.W/2,L.W/2-L.hw*1.6)-16),w=Math.min(330,x-12);
+    h=`<div class="panel falas" style="${L.W>=900?`left:${x-w}px;right:auto;width:${w}px;bottom:14px`:'bottom:70px'}"><div class="row" style="flex-wrap:wrap;gap:8px">${FALAS.map((f,i)=>`<button class="btn wht" style="flex:1 1 44%" data-p="s${i}">${f}</button>`).join('')}</div></div>`}
   if(!h&&!V.mine.length&&V.phase!=='match'){const eu=meuPl(),o=eu&&!eu.par&&V.pl.find(p=>p.quer===eu.k);
     if(o)h=`<div class="panel" style="bottom:78px"><h2>${esc(o.name)} te chamou!</h2><p>Fecha dupla pra entrar na próxima?</p><div class="row"><button class="btn red" data-pl="chama.${o.k}">Fechar dupla</button><button class="btn wht" data-pl="recusa.${o.k}">Agora não</button></div></div>`}
   if(h===pk)return;pk=h;el.innerHTML=h;if(h&&(el.firstChild.style.bottom||el.firstChild.id==='royal'))anim(el.firstChild,[{transform:'translateY(40px) scale(.8)',opacity:0},{}],{duration:220,easing:'cubic-bezier(.3,1.6,.5,1)'});
