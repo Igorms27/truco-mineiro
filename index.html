@@ -103,8 +103,11 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 .pc.win{box-shadow:0 0 0 4px #ff7a1a,0 6px 14px #0007;z-index:8}
 .pc.lose{filter:brightness(.72)}
 #hand{position:absolute;left:0;right:0;z-index:10;height:0}
-#hand button{position:absolute;padding:0;min-height:0;transition:transform .2s,filter .2s}
+#hand button{position:absolute;padding:0;min-height:0;transition:transform .2s,filter .2s,translate .12s}
 #hand.my button:hover,#hand.my button:focus-visible{translate:0 -14px}
+/* a carta sobe, mas a área do mouse continua até onde ela estava: senão ela foge do mouse na beirada e fica piscando */
+#hand button{overflow:visible}#hand button svg{border-radius:9%/6.5%}
+#hand.my button:hover::after{content:'';position:absolute;inset:0 -3px -18px}
 #rev.mini{padding:10px}#rev.mini .btn{font-size:18px;padding:0 4px}
 #hand.mem button{cursor:default}
 #hand:not(.my):not(.mem) button{filter:brightness(.82)}
