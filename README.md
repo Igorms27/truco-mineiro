@@ -12,7 +12,8 @@ A partida roda no navegador de quem criou a mesa, então essa aba precisa ficar 
 
 ## Regras da mesa
 
-- Baralho vazio (27 cartas) por padrão, com opção de baralho cheio.
+- Baralho vazio (28 cartas) por padrão, com opção de baralho cheio.
+- Três e meio: uma carta só, ganha de qualquer 3 e perde das manilhas.
 - Manilhas: 4♣ (zap), 7♥ (copas), A♠ (espadilha) e 7♦ (pica-fumo).
 - A mão vale 1. Truco vale 3, depois 6, 9 e 12. O jogo vai até 12.
 - No truco, a dupla responde junta: um fala e o parceiro confirma. O outro time não vê a conversa.
