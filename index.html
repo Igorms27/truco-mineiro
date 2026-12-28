@@ -72,18 +72,24 @@ label{font-weight:700;display:grid;gap:4px}
 .seat{position:absolute;width:0;height:0;z-index:5;transform:scale(var(--k,1))}
 .wide #lob{left:auto;right:max(24px,calc(50% - 540px));translate:0 50%;bottom:50%;width:340px;padding:22px}.wide #hud{inset:18px auto auto 18px;flex-direction:column;width:min(220px,20vw)}.wide #hud .sc{flex:none;padding:10px 14px}.wide #hud .sc b{font-size:34px}.wide #val{order:3;padding:10px;font-size:16px}.wide #val b{font-size:34px}.wide #menu{position:fixed;right:18px;top:18px}
 .wide .panel:not(#lob){left:auto;right:18px;translate:0;width:min(330px,27vw)}.wide .panel:not(#lob) .row{flex-wrap:wrap}.wide .panel:not(#lob) .row .btn{flex:1 1 100%}
-.win .btn:not(.red){color:var(--ink)}.wide #acts .btn{padding:8px 24px}.wide .bub{font-size:20px}.wide #tip span{font-size:18px}
+.win .btn:not(.red){color:var(--ink)}.wide #acts .btn{padding:8px 24px}.wide .bub{font-size:20px}.wide #tip>span{font-size:20px}
 kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padding:1px 5px;margin-left:8px;opacity:.65;display:none}.wide kbd{display:inline-block}
 @media(min-width:900px) and (min-height:560px){.sign{width:min(900px,100%)}.sign>div{grid-template-columns:1fr 1fr;column-gap:34px;padding:34px 36px;grid-template-rows:repeat(7,auto)}.sign .fan{grid-area:1/1/4/2;height:auto;min-height:170px}.sign .fan .card{width:112px;margin-left:-56px;top:14px}.sign h1{grid-area:4/1/8/2;font-size:78px;align-self:end}.sign>div>:not(.fan,h1){grid-column:2}}
 .seat .chair{position:absolute;width:104px;height:104px;left:-52px;top:-52px;border-radius:30px;box-shadow:0 6px 0 #0003,inset 0 0 0 7px #ffffff2e}
 .seat .av{position:absolute;width:68px;height:68px;left:-34px;top:-34px;border-radius:50%;box-shadow:0 0 0 4px #fff,0 5px 0 4px #0003;background:#fff;padding:0;min-height:0;display:block}
 .seat .av svg{width:100%;display:block}
-.seat.turn .av{animation:pulse 1s infinite alternate}
-@keyframes pulse{to{box-shadow:0 0 0 5px #fff,0 0 0 13px #ff7a1a}}
+/* de quem é a vez: os outros apagam, e ele ganha anel de tempo, seta e nome amarelo */
+#seats.vez .seat:not(.turn){filter:brightness(.66) saturate(.75)}.seat{transition:filter .2s}
+.seat.turn{z-index:6}.seat.turn .chair{animation:pulse .8s infinite alternate ease-in-out}
+.anel{position:absolute;width:96px;height:96px;left:-48px;top:-48px;border-radius:50%;--a:#ffc41f;background:conic-gradient(var(--a) calc(var(--p,100)*1%),#2b120c 0);box-shadow:0 0 0 3px #2b120c}
+.anel.fim{--a:#ff3b28}
+.seta{position:absolute;left:0;top:0;width:0;height:0;rotate:var(--g)}.seta svg{position:absolute;left:-20px;top:-94px;width:40px;height:34px;animation:seta .45s infinite alternate ease-in-out}@keyframes seta{to{transform:translateY(-12px)}}
+.seat.turn .nm{left:-80px;width:160px;top:31px}.seat.turn .nm span{background:#ffc41f;color:#2b120c;font-size:17px;max-width:150px;padding:2px 11px;box-shadow:0 0 0 3px #2b120c}
+@keyframes pulse{from{box-shadow:0 0 0 4px #ffc41f,0 0 14px 6px #ffc41f88}to{box-shadow:0 0 0 7px #ffc41f,0 0 34px 16px #ffc41fbb}}
 .seat .nm{position:absolute;left:-60px;width:120px;top:29px;text-align:center;pointer-events:none}
 .seat .nm span{display:inline-block;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--c);color:#fff;font-weight:800;font-size:14px;border-radius:9px;padding:1px 9px;line-height:1.35}
 .seat .nm span{display:inline-flex;gap:6px}.seat .nm em{font-style:normal;overflow:hidden;text-overflow:ellipsis}
-.clk{font-weight:800;font-variant-numeric:tabular-nums;flex:none;background:#fff;color:var(--ink);border-radius:7px;padding:0 6px;margin-block:1px}.clk.fim{background:#ffc41f;color:#a3130a}#tip .clk{margin-left:8px}#tip .clk.fim{background:#ff3b28;color:#fff}
+.clk{font-weight:800;font-variant-numeric:tabular-nums;flex:none;background:#fff;color:var(--ink);border-radius:7px;padding:0 6px;margin-block:1px}.clk.fim{background:#e2281a;color:#fff}.seat .clk{background:#2b120c;color:#fff}.seat .clk.fim{background:#e2281a}#tip .clk{margin-left:8px}
 .seat.off .av{filter:grayscale(1)}
 .sit{position:absolute;width:84px;height:84px;left:-42px;top:-42px;border-radius:50%;background:#fff;color:var(--c);font-weight:800;line-height:1.05;font-size:15px;border:4px dashed var(--c);animation:bob 1.2s infinite alternate ease-in-out}
 @keyframes bob{to{transform:scale(1.07)}}
@@ -116,7 +122,9 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 #acts .truco{font:400 19px/1 Chango,sans-serif;padding:6px 20px}
 #acts .on{background:#2b120c;color:#fff}
 #tip{position:absolute;left:0;right:0;text-align:center;z-index:9;pointer-events:none}
-#tip span{background:#2b120ce0;color:#fff;font-weight:700;border-radius:12px;padding:3px 14px;display:inline-block}
+#tip>span{background:#2b120ce0;color:#fff;font-weight:700;border-radius:12px;padding:3px 14px;display:inline-flex;align-items:center;gap:8px}
+#tip>span{max-width:calc(100% - 28px)}#tip>span[hidden]{display:none}#tip svg{width:26px;height:26px;flex:none;border-radius:50%;box-shadow:0 0 0 2px #fff;margin-left:-6px}
+#tip .minha{background:#ffc41f;color:#2b120c;font-weight:800;box-shadow:0 0 0 3px #2b120c,0 5px 0 3px #0004;animation:bob .5s infinite alternate ease-in-out}#tip .minha b{font:400 1.15em/1.2 Chango,sans-serif}#tip .minha.fim{background:#e2281a;color:#fff}
 .panel{position:absolute;left:50%;translate:-50% 0;width:min(420px,calc(100% - 20px));background:var(--cream);border-radius:20px;padding:14px;z-index:22;box-shadow:0 0 0 4px var(--ink),0 12px 0 #0004;display:grid;gap:10px;text-align:center}
 .panel h2{font-size:22px}.panel p{margin:0;font-weight:700}
 .panel .row .btn{padding:8px 6px}.panel .prop{overflow-wrap:anywhere}
@@ -819,10 +827,10 @@ const h0=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h0))$('code')
 let L={};
 function layout(){
   const W=innerWidth,H=innerHeight,lob=V?.phase==='lobby',big=W>=900,k=big?Math.max(1,Math.min(1.35,H/760)):1,hw=Math.min(big?140:104,W*.25,H*.16),bot=lob?(big?10:Math.min(345,H*.49)):hw*1.4+66;
-  const top=big?52*k+16:66+46,gap=lob?70*k:56*k+42,T=Math.max(170,Math.min(W-92*k,H-top-bot-gap,lob&&big?Math.min(530,W-380-150*k):big?680:520));
+  const top=big?52*k+16:66+46,gap=lob?70*k:66*k+50,T=Math.max(170,Math.min(W-92*k,H-top-bot-gap,lob&&big?Math.min(530,W-380-150*k):big?680:520));
   L={W,H,hw,T,k,cx:lob&&big?W/2-190:W/2,cy:top+(H-top-bot-gap)/2,cw:T*.175};
   const t=$('table').style;t.width=t.height=T+'px';t.left=L.cx-T/2+'px';t.top=L.cy-T/2+'px';$('table').innerHTML||=TABLE;
-  document.body.classList.toggle('wide',big);document.body.style.setProperty('--k',k);$('hand').style.top=H-66-hw*1.4+'px';$('tip').style.top=H-66-hw*1.4-40+'px';
+  document.body.classList.toggle('wide',big);document.body.style.setProperty('--k',k);$('hand').style.top=H-66-hw*1.4+'px';$('tip').style.top=H-66-hw*1.4-(big?46:42)+'px';
 }
 const DIR=[[0,1],[1,0],[0,-1],[-1,0]];
 const base=()=>V.phase==='lobby'?0:cur??V.mine[0]??0;
@@ -878,6 +886,7 @@ function relogio(){
   if(V?.troca)document.querySelectorAll('.tro').forEach(e=>e.textContent=Math.max(0,Math.ceil((V.troca.due-Date.now())/1000)));
   if(!V?.due||fila)return;const n=Math.min(LIMITE()/1000,Math.max(0,Math.ceil((V.due-Date.now())/1000))),q=quem(V);
   document.querySelectorAll('.clk').forEach(e=>{e.textContent=n;e.classList.toggle('fim',n<=10)});
+  const pc=Math.max(0,Math.min(100,(V.due-Date.now())/LIMITE()*100));document.querySelectorAll('.anel').forEach(e=>{e.style.setProperty('--p',pc);e.classList.toggle('fim',n<=10)});$('tip').firstChild.classList.toggle('fim',n<=10);
   if(n<=10&&n>0&&n!==bip&&V.mine.includes(q))corda(n<=3?1046.5:784,0,n<=3?.4:.28,.4);bip=n;
 }
 setInterval(relogio,250);
@@ -918,11 +927,14 @@ function respostas(bs){
    +(eu&&p?`<p class="dica">Escolheu igual, tá fechado. Diferente, ${nm} escolhe de novo.</p>`:'');
 }
 let seatK='';
+const naVez=()=>V.phase==='play'?[V.turn]:V.phase==='real'&&V.real>=0?[V.real]:respondem(V);
+const relogioEm=()=>{const l=naVez();return l.includes(cur)?cur:l.includes(quem(V))?quem(V):l[0]??-1}; // o número aparece num lugar só
 function drawSeats(){
   const h=V.seats.slice(0,V.n).map((p,s)=>{
-    const[x,y]=seatXY(s),r=rel(s),act=V.phase==='play'&&V.turn===s||respondem(V).includes(s),n=Array.isArray(V.hands[s])?V.hands[s].length:V.hands[s];
+    const[x,y]=seatXY(s),r=rel(s),act=naVez().includes(s),n=Array.isArray(V.hands[s])?V.hands[s].length:V.hands[s];
     const [dx,dy]=DIR[r];const mp=['','left:-24px;top:-66px','left:44px;top:-14px','left:-12px;top:-66px'][r];
-    return `<div class="seat ${act?'turn':''} ${p?.off?'off':''}" style="left:${x}px;top:${y}px;--c:var(--t${team(s)})"><div class="chair" style="background:var(--c);transform:translate(${dx*14}px,${dy*14}px)"></div>${p?`<button class="av" data-s="${s}" aria-label="${esc(p.name)}">${face(p.av)}</button><div class="nm"><span><em>${esc(p.name)}${p.off?' (caiu)':p.wait?' (entrando)':''}</em>${V.due&&quem(V)===s?'<b class="clk"></b>':''}</span></div>`:`<button class="sit" data-s="${s}">Sentar aqui</button>`}${r&&n&&V.phase!=='lobby'&&!pilha(V)?`<div class="mini" style="${mp}">${'<i></i>'.repeat(n)}</div>`:''}</div>`}).join('');
+    return `<div class="seat ${act?'turn':''} ${p?.off?'off':''}" style="left:${x}px;top:${y}px;--c:var(--t${team(s)})"><div class="chair" style="background:var(--c);transform:translate(${dx*14}px,${dy*14}px)"></div>${act?`<i class="anel"></i><i class="seta" style="--g:${[0,-90,180,90][r]}deg"><svg viewBox="0 0 40 34"><path d="M4 4h32L20 30z" fill="#ffc41f" stroke="#2b120c" stroke-width="5" stroke-linejoin="round"/></svg></i>`:''}${p?`<button class="av" data-s="${s}" aria-label="${esc(p.name)}">${face(p.av)}</button><div class="nm"><span><em>${esc(p.name)}${p.off?' (caiu)':p.wait?' (entrando)':''}</em>${V.due&&relogioEm()===s?'<b class="clk"></b>':''}</span></div>`:`<button class="sit" data-s="${s}">Sentar aqui</button>`}${r&&n&&V.phase!=='lobby'&&!pilha(V)?`<div class="mini" style="${mp}">${'<i></i>'.repeat(n)}</div>`:''}</div>`}).join('');
+  $('seats').classList.toggle('vez',naVez().length>0);
   if(h!==seatK){seatK=h;$('seats').innerHTML=h} // só redesenha se mudou, pra não engolir clique
 }
 $('seats').onclick=e=>{const b=e.target.closest('[data-s]');if(b)tapSeat(+b.dataset.s)};
@@ -1020,14 +1032,15 @@ function drawHand(dealt){
   else if(V.phase==='passa')m='O dono da mesa saiu. Dando as cartas de novo…';
   else if(V.phase==='show')m=V.seats[V.shown.s].name+' vai trocar as cartas';
   else if(V.phase==='canga')m=V.seats[V.turn].name+(V.iron?' cangou e escolhe primeiro':' cangou e revela primeiro');
-  else if(V.phase==='play'&&cangada(V))m=V.turn===cur?'Sua vez de revelar':'Vez de '+w+' revelar';
-  else if(V.phase==='play'&&V.iron)m=V.turn===cur?'Sua vez: escolhe uma na sorte':'Vez de '+w;
-  else if(V.phase==='play')m=V.turn===cur?(cover?'Escolha a carta pra jogar virada':'Sua vez, escolhe a carta'):'Vez de '+w;
+  else if(V.phase==='play'&&cangada(V))m=V.turn===cur?'Sua vez! Revela a carta':'Vez de '+w+' revelar';
+  else if(V.phase==='play'&&V.iron)m=V.turn===cur?'Sua vez! Escolhe uma na sorte':'Vez de '+w;
+  else if(V.phase==='play')m=V.turn===cur?(cover?'Sua vez! Escolhe a carta pra jogar virada':'Sua vez! Escolhe a carta'):'Vez de '+w;
   else if(V.phase==='reply')m=V.seats[V.pend.by].name+' pediu '+CALL[V.pend.lvl].toLowerCase()+', '+quemDecide();
   else if(V.phase==='trick')m=V.win<0?'Cangou!':V.seats[V.win].name+' levou essa';
   else if(V.phase==='deal')m=V.iron?'Mão de ferro: quem ganhar leva o jogo':V.ten>=0?'Mão de onze!':V.seats[V.first].name+' começa';
   else if(V.phase==='ten')m='Mão de onze: '+quemDecide();
-  t.textContent=m;t.hidden=!m;if(m&&V.due)t.insertAdjacentHTML('beforeend','<b class="clk"></b>');
+  const vz=naVez(),eu=vz.includes(cur)&&!curtain,um=vz.length===1&&!eu&&V.seats[vz[0]];
+  t.className=eu?'minha':'';t.innerHTML=(um?face(um.av):'')+`<span>${esc(m).replace(/^Sua vez!/,'<b>SUA VEZ!</b>')}</span>`+(m&&V.due&&relogioEm()<0?'<b class="clk"></b>':'');t.hidden=!m;
 }
 $('hand').onclick=e=>{const b=e.target.closest('button');if(!b||V.phase!=='play'||V.turn!==cur||pilha(V))return;const r=b.getBoundingClientRect();lastTap=[r.left+r.width/2,r.top+r.height/2];const cv=cover;cover=false;send({t:'play',s:cur,c:b.dataset.c,k:+b.dataset.k||0,cov:cv})};
 function assistindo(){
