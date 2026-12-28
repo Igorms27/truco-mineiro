@@ -744,6 +744,7 @@ function changed(){
   if(q<0)G.clk=null;
   else{const k=[G.hid,G.phase,q,G.tricks.length,G.plays.length,G.pend?.lvl,G.out?.length,G.prop?1:0].join();if(G.clk?.k!==k)G.clk={k,end:Date.now()+LIMITE()+folga}}
   publish();
+  clearTimeout(timer); // alguém pode ter caído durante o envio e já ter armado outro
   if(n)timer=setTimeout(()=>{n[1]();changed()},n[0]+folga);
   else if(G.clk)timer=setTimeout(()=>{forced(G);changed()},Math.max(0,G.clk.end-Date.now()));
 }
@@ -812,10 +813,12 @@ function mostra(v,parado){
 let fila=null,tem3d=false,zapVisto=0;
 const carrega3d=()=>{if(still||window.Zap3D||carrega3d.foi)return;carrega3d.foi=1;const s=document.createElement('script');s.src=window.ZAP_SRC||'zap3d.js';
   s.onload=()=>window.Zap3D?.prepara({zap:cardSVG('4c'),verso:cardSVG(''),caiu:()=>{tem3d=false}}).then(()=>{tem3d=true},()=>{});document.head.append(s)};
+/* durante a cena ninguém clica. Não usar inert aqui: ao religar, o Chrome às vezes deixa as cartas da mão sem clique até a janela mudar de tamanho */
+for(const e of ['click','keydown'])addEventListener(e,x=>{if(fila&&(e==='click'||x.key==='Enter'||x.key===' ')){x.preventDefault();x.stopImmediatePropagation()}},true);
 function cena(v,z){
   const p=v.seats[z.s];if(!tem3d||still||document.hidden||$('game').hidden||!p)return false;
-  fila=[v];zapVisto=z.i;$('modal').inert=$('game').inert=true;
-  const solta=()=>{if(!fila)return;const f=fila;fila=null;$('modal').inert=$('game').inert=false;abaixa(false);f.forEach((x,i)=>i?show(x):mostra(x,true))};
+  fila=[v];zapVisto=z.i;
+  const solta=()=>{if(!fila)return;const f=fila;fila=null;abaixa(false);f.forEach((x,i)=>i?show(x):mostra(x,true))};
   Zap3D.toca({av:p.av,cor:getComputedStyle(document.documentElement).getPropertyValue('--t'+team(z.s)).trim(),n:v.n,sub:p.name+(v.iron?' achou o zap no escuro!':` bateu o zap valendo ${VAL[v.lvl]}!`),
     cartas:v.plays.filter(q=>q.s!==z.s).map(q=>({k:(q.s-z.s+v.n)%v.n,svg:q.cov?'':cardSVG(q.c)})),
     comeca(){abaixa(true);S.ergue()},bate(){S.pancada()},quase:solta}).then(solta,()=>{tem3d=false;solta()});
