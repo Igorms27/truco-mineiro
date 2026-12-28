@@ -731,8 +731,11 @@ function musica(){
 
 /* ---------- rede ---------- */
 const inClaude=!!(window.claude&&window.claude.use);
-const loadPeer=()=>window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=window.PEER_SRC||'peerjs.min.js';s.onload=ok;s.onerror=()=>no(Error('Sem internet pra abrir a mesa.'));document.head.append(s)});
-const PID=c=>'truco-uai-v1-'+c,PO=()=>window.PEER_OPT||{};
+const baixaPeer=()=>window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=window.PEER_SRC||'peerjs.min.js';s.onload=ok;s.onerror=()=>no(Error('Sem internet pra abrir a mesa.'));document.head.append(s)});
+const PID=c=>'truco-uai-v1-'+c,PO=()=>{const o=window.PEER_OPT||{};return cert?{...o,config:{...(o.config||peerjs.util.defaultConfig),certificates:[cert]}}:o};
+/* o certificado da conexão sai pronto daqui: se o Chrome gera na hora, às vezes o PeerJS responde antes dele e a entrada de alguém na mesa falha */
+let cert=null;
+const loadPeer=async()=>{await baixaPeer();try{if(window.peerjs?.util?.defaultConfig&&(!cert||cert.expires<Date.now()+864e5))cert=await RTCPeerConnection.generateCertificate({name:'ECDSA',namedCurve:'P-256'})}catch{}};
 const SEMSALA='Mesa online só pelo site: igorms27.github.io/truco-mineiro. Aqui dá pra jogar só neste PC.';
 
 async function hostNet(c){
