@@ -19,7 +19,7 @@ A partida roda no navegador de quem criou a mesa, então essa aba precisa ficar 
 - No truco, a dupla responde junta: um fala e o parceiro confirma. O outro time não vê a conversa.
 - Canga: as cartas vão viradas pra mesa, a mais forte embaixo, e quem cangou revela primeiro.
 - Cada um tem 1 minuto pra escolher. Se zerar, o jogo escolhe pela pessoa.
-- Plateia: quem entra com a mesa cheia assiste, fecha dupla com outra pessoa e entra no lugar da dupla que perder.
+- Plateia: quem entra com a mesa cheia assiste, fecha dupla com outra pessoa e entra no lugar da dupla que perder. Sem dupla fechada, cada um escolhe se entra sozinho e no lugar de qual dos dois que perderam.
 - Revanche: sem ninguém de próxima, um de cada dupla precisa aceitar.
 - Família real (três figuras quaisquer: rei, dama ou valete): antes da primeira carta, pode mostrar pra todos e trocar as três, quantas vezes cair. Na mão de onze, só a dupla que não está com 11 pode trocar.
 - Se quem criou a mesa sair pelo menu, ela passa pra outra pessoa e a mão é dada de novo.
