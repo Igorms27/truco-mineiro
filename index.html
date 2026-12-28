@@ -78,12 +78,11 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 .seat .chair{position:absolute;width:104px;height:104px;left:-52px;top:-52px;border-radius:30px;box-shadow:0 6px 0 #0003,inset 0 0 0 7px #ffffff2e}
 .seat .av{position:absolute;width:68px;height:68px;left:-34px;top:-34px;border-radius:50%;box-shadow:0 0 0 4px #fff,0 5px 0 4px #0003;background:#fff;padding:0;min-height:0;display:block}
 .seat .av svg{width:100%;display:block}
-/* de quem é a vez: os outros apagam, e ele ganha anel de tempo, seta e nome amarelo */
+/* de quem é a vez: os outros apagam, e ele ganha anel de tempo e nome amarelo */
 #seats.vez .seat:not(.turn){filter:brightness(.66) saturate(.75)}.seat{transition:filter .2s}
 .seat.turn{z-index:6}.seat.turn .chair{animation:pulse .8s infinite alternate ease-in-out}
 .anel{position:absolute;width:96px;height:96px;left:-48px;top:-48px;border-radius:50%;--a:#ffc41f;background:conic-gradient(var(--a) calc(var(--p,100)*1%),#2b120c 0);box-shadow:0 0 0 3px #2b120c}
 .anel.fim{--a:#ff3b28}
-.seta{position:absolute;left:0;top:0;width:0;height:0;rotate:var(--g)}.seta svg{position:absolute;left:-20px;top:-94px;width:40px;height:34px;animation:seta .45s infinite alternate ease-in-out}@keyframes seta{to{transform:translateY(-12px)}}
 .seat.turn .nm{left:-80px;width:160px;top:31px}.seat.turn .nm span{background:#ffc41f;color:#2b120c;font-size:17px;max-width:150px;padding:2px 11px;box-shadow:0 0 0 3px #2b120c}
 @keyframes pulse{from{box-shadow:0 0 0 4px #ffc41f,0 0 14px 6px #ffc41f88}to{box-shadow:0 0 0 7px #ffc41f,0 0 34px 16px #ffc41fbb}}
 .seat .nm{position:absolute;left:-60px;width:120px;top:29px;text-align:center;pointer-events:none}
@@ -933,7 +932,7 @@ function drawSeats(){
   const h=V.seats.slice(0,V.n).map((p,s)=>{
     const[x,y]=seatXY(s),r=rel(s),act=naVez().includes(s),n=Array.isArray(V.hands[s])?V.hands[s].length:V.hands[s];
     const [dx,dy]=DIR[r];const mp=['','left:-24px;top:-66px','left:44px;top:-14px','left:-12px;top:-66px'][r];
-    return `<div class="seat ${act?'turn':''} ${p?.off?'off':''}" style="left:${x}px;top:${y}px;--c:var(--t${team(s)})"><div class="chair" style="background:var(--c);transform:translate(${dx*14}px,${dy*14}px)"></div>${act?`<i class="anel"></i><i class="seta" style="--g:${[0,-90,180,90][r]}deg"><svg viewBox="0 0 40 34"><path d="M4 4h32L20 30z" fill="#ffc41f" stroke="#2b120c" stroke-width="5" stroke-linejoin="round"/></svg></i>`:''}${p?`<button class="av" data-s="${s}" aria-label="${esc(p.name)}">${face(p.av)}</button><div class="nm"><span><em>${esc(p.name)}${p.off?' (caiu)':p.wait?' (entrando)':''}</em>${V.due&&relogioEm()===s?'<b class="clk"></b>':''}</span></div>`:`<button class="sit" data-s="${s}">Sentar aqui</button>`}${r&&n&&V.phase!=='lobby'&&!pilha(V)?`<div class="mini" style="${mp}">${'<i></i>'.repeat(n)}</div>`:''}</div>`}).join('');
+    return `<div class="seat ${act?'turn':''} ${p?.off?'off':''}" style="left:${x}px;top:${y}px;--c:var(--t${team(s)})"><div class="chair" style="background:var(--c);transform:translate(${dx*14}px,${dy*14}px)"></div>${act?`<i class="anel"></i>`:''}${p?`<button class="av" data-s="${s}" aria-label="${esc(p.name)}">${face(p.av)}</button><div class="nm"><span><em>${esc(p.name)}${p.off?' (caiu)':p.wait?' (entrando)':''}</em>${V.due&&relogioEm()===s?'<b class="clk"></b>':''}</span></div>`:`<button class="sit" data-s="${s}">Sentar aqui</button>`}${r&&n&&V.phase!=='lobby'&&!pilha(V)?`<div class="mini" style="${mp}">${'<i></i>'.repeat(n)}</div>`:''}</div>`}).join('');
   $('seats').classList.toggle('vez',naVez().length>0);
   if(h!==seatK){seatK=h;$('seats').innerHTML=h} // só redesenha se mudou, pra não engolir clique
 }
