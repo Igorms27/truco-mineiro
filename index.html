@@ -276,12 +276,27 @@ function closeTrick(g){
   else{g.tricks.push(team(b[0].s));g.win=g.next=b[0].s}
   g.phase='trick';
 }
+/* a mão já tem dono no meio da rodada? Testa tudo que quem falta ainda poderia jogar e vê se dá sempre o mesmo vencedor.
+   Só usa o que todo mundo já viu (cartas abertas na mesa): acabar antes nunca conta o que alguém tem na mão */
+function decidida(g){
+  if(!g.tricks.length||!g.plays.length||g.plays.length>=g.n)return false;
+  const vistas=new Set([...(g.vis||[]),...(g.out||[]),...g.plays.filter(p=>!p.cov).map(p=>p.c)]),soltas=[...new Set(baralho(g.full).filter(c=>!vistas.has(c)).map(force))];
+  if(canCover(g))soltas.push(0);
+  const soma=(e,f,t)=>!e||f>e[0]?[f,t]:f<e[0]||t===e[1]?e:[f,-1]; // e: [maior força, dupla que tá na frente ou -1 se empatou]
+  const agora=g.plays.reduce((e,p)=>soma(e,p.cov?0:force(p.c),team(p.s)),null);let es=[agora];
+  for(let k=1;k<=g.n-g.plays.length;k++){
+    const t=team((g.plays[g.plays.length-1].s+k)%g.n),m=new Map();
+    for(const e of es)for(const f of soltas){const x=soma(e,f,t);m.set(x.join(),x)}
+    es=[...m.values()];
+  }
+  const fim=new Set([agora,...es].map(e=>handWinner([...g.tricks,e[1]])));return fim.size===1&&!fim.has(null)&&!fim.has(-1);
+}
 function play(g,s,c,cov){
   if(cangada(g)&&g.hands[s].length)c=maior(g.hands[s]);
   if(g.phase!=='play'||g.turn!==s||!g.hands[s].includes(c)||cov&&!canCover(g))return false;
   g.hands[s]=g.hands[s].filter(x=>x!==c);g.plays.push({s,c,cov:cov?1:0});if(!cov)(g.vis||=[]).push(c);if(g.iron)(g.jog||=[]).push({s,c,r:g.tricks.length+1});
   if(!cov&&c==='4c'){const f=g.lvl>0||g.iron?1:0;fx(g,{t:'zap',s,f});if(f)g.cena=1} // f: valendo truco ou decidindo a partida, tem cena 3D
-  if(g.plays.length===g.n){if(g.iron||cangada(g))g.phase='flip';else closeTrick(g)}else g.turn=(g.turn+1)%g.n;
+  if(g.plays.length===g.n||decidida(g)){if(g.iron||cangada(g))g.phase='flip';else closeTrick(g)}else g.turn=(g.turn+1)%g.n;
   return true;
 }
 /* truco e mão de onze: a dupla decide junta. Um fala o que quer (g.prop) e o parceiro confirma; se ele quiser outra coisa, a proposta vira a dele e volta pro primeiro.
@@ -366,7 +381,7 @@ function auto(g){
   if(g.phase==='deal')return[g.iron?3200:900+g.n*330,()=>begin(g)];
   if(g.phase==='real'&&isBot(g,g.real))return[1300,()=>royal(g,g.real,true)];
   if(g.phase==='show')return[3400,()=>swap(g)];
-  if(g.phase==='trick')return[1500,()=>{
+  if(g.phase==='trick')return[g.plays.length<g.n?2500:1500,()=>{
     const w=handWinner(g.tricks);g.plays=[];g.turn=g.next;
     if(w===null){g.phase='play';if(g.tricks[g.tricks.length-1]<0){g.phase='canga';fx(g,{t:'canga',s:g.turn})}}else endHand(g,w,w<0?0:VAL[g.lvl],w<0?'tie':'win')}];
   if(g.phase==='canga')return[g.iron||g.tricks.length>1?2200:3300,()=>{g.phase='play'}];
@@ -1081,7 +1096,7 @@ function drawHand(dealt){
   else if(V.phase==='play'&&V.iron)m=V.turn===cur?'Sua vez! Escolhe uma na sorte':'Vez de '+w;
   else if(V.phase==='play')m=V.turn===cur?(cover?'Sua vez! Escolhe a carta pra jogar virada':'Sua vez! Escolhe a carta'):'Vez de '+w;
   else if(V.phase==='reply')m=V.seats[V.pend.by].name+' pediu '+CALL[V.pend.lvl].toLowerCase()+', '+quemDecide();
-  else if(V.phase==='trick')m=V.win<0?'Cangou!':V.seats[V.win].name+' levou essa';
+  else if(V.phase==='trick')m=V.plays.length<V.n?(V.win<0?'Cangou! Vale quem levou a primeira':V.seats[V.win].name+' matou a mão, ninguém ganha mais'):V.win<0?'Cangou!':V.seats[V.win].name+' levou essa';
   else if(V.phase==='deal')m=V.iron?'Mão de ferro: quem ganhar leva o jogo':V.ten>=0?'Mão de onze!':V.seats[V.first].name+' começa';
   else if(V.phase==='ten')m='Mão de onze: '+quemDecide();
   const vz=naVez(),eu=vz.includes(cur)&&!curtain,um=vz.length===1&&!eu&&V.seats[vz[0]];
@@ -1223,7 +1238,7 @@ $('bSom').onclick=()=>{ask('Som e música',[],barras());ligaBarras()};
 function leave(){saindo=true;if(!isHost){[...V.mine,V.espera].forEach(s=>s>=0&&net?.send({t:'up',s}));net?.send({t:'sai'})}else{LS.set('mesa',null);net?.passa?.()}clearTimeout(timer);setTimeout(()=>{net?.close();location.reload()},700);}
 function sobre(){modal(`<h2>Sobre o jogo</h2><p><b>Truco mineiro</b><br>Criado por Igor (Igorms27)</p><p>© 2026 Igor (Igorms27). Todos os direitos reservados. Pode jogar à vontade e mandar o link pros amigos. Pra copiar, modificar ou publicar o jogo em outro lugar, só com autorização.</p><p><small>Peças de outras pessoas, cada uma com a sua licença: PeerJS e three.js (MIT), sons de Kenney e OpenGameArt (CC0), letras Chango e Baloo 2 (OFL).</small></p><button class="btn wht" data-i="x">Fechar</button>`,closeM)}
 $('bSobre').onclick=sobre;
-function rules(){modal(`<h2>Regras da mesa</h2><p><b>Da mais forte pra mais fraca:</b></p><div class="ord">${['4c','7h','As','7d',MEIO,'3s','2s','Ah','Ks','Js','Qs',...(V.full?['7s','6s','5s','4s']:[])].map(c=>card(c)).join('')}</div><p>As quatro primeiras são as manilhas, sempre as mesmas. Depois vem o <b>três e meio</b>: só tem um no baralho, ganha de qualquer 3 e perde das manilhas. Nas outras o naipe não conta. ${V.full?'Baralho cheio: 41 cartas.':'Baralho vazio: sem 4, 5, 6 e 7, só ficam os que são manilha. 28 cartas.'}</p><ul><li>Melhor de três rodadas. A mão vale 1, com canga ou sem, e o jogo vai até 12.</li><li>Truco vale 3, seis vale 6, nove vale 9, doze vale 12. A dupla decide junta: os dois têm que escolher igual. Se o parceiro escolher diferente, o primeiro escolhe de novo. O outro time não vê a conversa. Quem corre entrega o valor anterior.</li><li><b>Canga:</b> empatou a primeira, todo mundo põe as duas cartas viradas na mesa, a mais forte embaixo. Quem jogou a carta que empatou revela primeiro, e segue a roda. Sai sempre a mais forte. Você continua vendo a sua mão embaixo, só na sua tela. A maior leva a mão, e cada um pode pedir truco na sua vez.</li><li>Cangou de novo, vale a carta que sobrou. Tudo empatado, ninguém marca.</li><li>Se alguém já levou a primeira e empata depois, ganha quem levou a primeira.</li><li>Da segunda rodada em diante dá pra esconder a carta: ela vai virada e perde de qualquer uma.</li><li><b>Plateia:</b> entrou com a mesa cheia, você assiste. Quem está na plateia se chama pra fechar dupla, e quando a partida acaba a primeira dupla entra no lugar de quem perdeu. Sem dupla fechada, cada um escolhe se entra sozinho e no lugar de qual dos dois. Quem perdeu vai pra plateia.</li><li><b>Revanche:</b> acabou a partida e não tem ninguém de próxima? Um de cada dupla aceita e começa outra.</li><li><b>Tempo:</b> cada um tem 1 minuto pra escolher. Se zerar, o jogo escolhe pela pessoa, sem pedir truco nem aumentar. Se só o parceiro não escolheu, vale o que o primeiro falou.</li><li><b>Família real:</b> veio só figura (rei, dama ou valete), mesmo repetida? Antes da primeira carta, dá pra mostrar pra todo mundo e trocar as três. Caiu de novo, pode trocar de novo. Na mão de onze, só a dupla que não está com 11 pode trocar. Não vale na mão de ferro.</li><li>Mão de onze: com 11 pontos, a dupla vê as cartas do parceiro, um diz se joga ou corre e o outro confirma. Jogar vale 3, correr dá 1 pros outros. Não tem truco.</li><li><b>Mão de ferro:</b> onze a onze, ninguém vê carta nenhuma, nem as próprias. Ficam todas viradas pra baixo, cada um escolhe uma na sorte e ela vira na mesa. Sem truco. Quem ganhar a mão leva o jogo, e no fim aparecem as cartas de todo mundo.</li></ul><button class="btn red" data-i="x">Entendi</button>`,closeM)}
+function rules(){modal(`<h2>Regras da mesa</h2><p><b>Da mais forte pra mais fraca:</b></p><div class="ord">${['4c','7h','As','7d',MEIO,'3s','2s','Ah','Ks','Js','Qs',...(V.full?['7s','6s','5s','4s']:[])].map(c=>card(c)).join('')}</div><p>As quatro primeiras são as manilhas, sempre as mesmas. Depois vem o <b>três e meio</b>: só tem um no baralho, ganha de qualquer 3 e perde das manilhas. Nas outras o naipe não conta. ${V.full?'Baralho cheio: 41 cartas.':'Baralho vazio: sem 4, 5, 6 e 7, só ficam os que são manilha. 28 cartas.'}</p><ul><li>Melhor de três rodadas. A mão vale 1, com canga ou sem, e o jogo vai até 12.</li><li>Truco vale 3, seis vale 6, nove vale 9, doze vale 12. A dupla decide junta: os dois têm que escolher igual. Se o parceiro escolher diferente, o primeiro escolhe de novo. O outro time não vê a conversa. Quem corre entrega o valor anterior.</li><li><b>Canga:</b> empatou a primeira, todo mundo põe as duas cartas viradas na mesa, a mais forte embaixo. Quem jogou a carta que empatou revela primeiro, e segue a roda. Sai sempre a mais forte. Você continua vendo a sua mão embaixo, só na sua tela. A maior leva a mão, e cada um pode pedir truco na sua vez.</li><li>Cangou de novo, vale a carta que sobrou. Tudo empatado, ninguém marca.</li><li>Se alguém já levou a primeira e empata depois, ganha quem levou a primeira.</li><li><b>Mão decidida acaba na hora:</b> se pelas cartas que já saíram ninguém mais consegue virar, não precisa esperar o resto jogar. Exemplo: sua dupla levou a primeira e jogou o zap na segunda.</li><li>Da segunda rodada em diante dá pra esconder a carta: ela vai virada e perde de qualquer uma.</li><li><b>Plateia:</b> entrou com a mesa cheia, você assiste. Quem está na plateia se chama pra fechar dupla, e quando a partida acaba a primeira dupla entra no lugar de quem perdeu. Sem dupla fechada, cada um escolhe se entra sozinho e no lugar de qual dos dois. Quem perdeu vai pra plateia.</li><li><b>Revanche:</b> acabou a partida e não tem ninguém de próxima? Um de cada dupla aceita e começa outra.</li><li><b>Tempo:</b> cada um tem 1 minuto pra escolher. Se zerar, o jogo escolhe pela pessoa, sem pedir truco nem aumentar. Se só o parceiro não escolheu, vale o que o primeiro falou.</li><li><b>Família real:</b> veio só figura (rei, dama ou valete), mesmo repetida? Antes da primeira carta, dá pra mostrar pra todo mundo e trocar as três. Caiu de novo, pode trocar de novo. Na mão de onze, só a dupla que não está com 11 pode trocar. Não vale na mão de ferro.</li><li>Mão de onze: com 11 pontos, a dupla vê as cartas do parceiro, um diz se joga ou corre e o outro confirma. Jogar vale 3, correr dá 1 pros outros. Não tem truco.</li><li><b>Mão de ferro:</b> onze a onze, ninguém vê carta nenhuma, nem as próprias. Ficam todas viradas pra baixo, cada um escolhe uma na sorte e ela vira na mesa. Sem truco. Quem ganhar a mão leva o jogo, e no fim aparecem as cartas de todo mundo.</li></ul><button class="btn red" data-i="x">Entendi</button>`,closeM)}
 audio(); // já deixa a música pronta na primeira tela
 }
 </script>

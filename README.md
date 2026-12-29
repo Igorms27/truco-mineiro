@@ -20,6 +20,7 @@ A partida roda no navegador de quem criou a mesa, então essa aba precisa ficar 
 - A mão vale 1. Truco vale 3, depois 6, 9 e 12. O jogo vai até 12.
 - No truco, a dupla responde junta: um fala e o parceiro confirma. O outro time não vê a conversa.
 - Canga: as cartas vão viradas pra mesa, a mais forte embaixo, e quem cangou revela primeiro.
+- Mão decidida acaba na hora: se, pelas cartas que todo mundo já viu, ninguém mais consegue virar, a rodada fecha sem esperar os outros jogarem.
 - Cada um tem 1 minuto pra escolher. Se zerar, o jogo escolhe pela pessoa.
 - Plateia: quem entra com a mesa cheia assiste, fecha dupla com outra pessoa e entra no lugar da dupla que perder. Sem dupla fechada, cada um escolhe se entra sozinho e no lugar de qual dos dois que perderam.
 - Revanche: sem ninguém de próxima, um de cada dupla precisa aceitar.
