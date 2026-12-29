@@ -23,6 +23,10 @@ A partida roda no navegador de quem criou a mesa. Se essa pessoa sair ou cair, o
 - Mão decidida acaba na hora: se, pelas cartas que todo mundo já viu, ninguém mais consegue virar, a rodada fecha sem esperar os outros jogarem.
 - Cada um tem 1 minuto pra escolher. Se zerar, o jogo escolhe pela pessoa.
 - Plateia: quem entra com a mesa cheia assiste, fecha dupla com outra pessoa e entra no lugar da dupla que perder. Sem dupla fechada, cada um escolhe se entra sozinho e no lugar de qual dos dois que perderam.
+- Farra da plateia: quem assiste joga tomate, ovo, chinelo ou flor em quem tá na mesa ou na plateia, e tem três joguinhos. Todo mundo vê, e nada disso mexe na partida.
+  - Palpite: quem leva a mão? Acertou, ganha os tentos dela. Fecha no fim da primeira rodada.
+  - Queda de braço: desafia alguém da plateia, valendo 3 pontos, ou treina com o robô.
+  - Pega a galinha: 15 segundos, com recorde da mesa.
 - Revanche: sem ninguém de próxima, um de cada dupla precisa aceitar.
 - Família real (três figuras quaisquer: rei, dama ou valete): antes da primeira carta, pode mostrar pra todos e trocar as três, quantas vezes cair. Na mão de onze, só a dupla que não está com 11 pode trocar.
 - Se quem criou a mesa sair, fechar a aba ou cair, ela passa sozinha pra outra pessoa que ficou, com o placar, e a mão é dada de novo. Se a pessoa voltar, senta na mesma cadeira.
