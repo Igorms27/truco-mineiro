@@ -77,7 +77,6 @@ label{font-weight:700;display:grid;gap:4px}
 #table svg{width:100%;height:100%;display:block;overflow:visible}
 /* feijões do placar em cima da mesa: --u é uma unidade do desenho da mesa (400 de altura) */
 #feijao{position:absolute;z-index:4;pointer-events:none}
-.risco{position:absolute;left:calc(22*var(--u));width:calc(4*var(--u));height:calc(35*var(--u));border-radius:9px;background:var(--c);transition:opacity .3s}
 .fj{position:absolute;width:calc(13*var(--u));height:calc(9.3*var(--u));filter:drop-shadow(0 1px 0 #0005)}.fj svg{width:100%;height:100%;display:block;overflow:visible}
 .seat{position:absolute;width:0;height:0;z-index:5;transform:scale(var(--k,1))}
 .wide #lob{left:auto;right:max(24px,calc(50% - 540px));translate:0 50%;bottom:50%;width:340px;padding:22px}.wide #hud{inset:18px auto auto 18px;flex-direction:column;width:min(220px,20vw)}.wide #hud .sc{flex:none;padding:10px 14px}.wide #hud .sc b{font-size:34px}.wide #val{order:3;padding:10px;font-size:16px}.wide #val b{font-size:34px}.wide #menu{position:fixed;right:18px;top:18px}
@@ -1087,14 +1086,13 @@ function drawFeijao(full){
   if(full||k!==feijaoK){
     /* mudou o tamanho ou quem tá olhando: refaz tudo no lugar, e só o ponto novo é que anda */
     el.style.cssText=`left:${L.cx-L.TW/2}px;top:${L.cy-L.T/2}px;--u:${u}px`;
-    el.innerHTML=on?[0,1].map(t=>`<i class="risco" style="--c:var(--t${t});top:${(t===my?336:22)*u}px"></i>`).join(''):'';
+    el.innerHTML='';
     for(const t of[0,1]){const n=feijoes[t].length;feijoes[t]=[];if(on)for(let i=0;i<Math.min(n,V.score[t]);i++)poe(t,i)}
     feijaoK=k;
   }
   if(!on)return;
-  el.querySelectorAll('.risco').forEach((e,t)=>e.style.opacity=V.score[t]?1:0); // sem ponto, mesa limpa
   function poe(t,i){ // 3 fileiras de 4, meio tortas, sempre do mesmo jeito em todos os aparelhos
-    const j=n=>((i*37+t*53+n*29)%17)/16-.5,x=37+(i%4)*14+j(1)*2.5,y=(t===my?336:22)+5.5+(i/4|0)*12+j(2)*2.5,e=document.createElement('i');
+    const j=n=>((i*37+t*53+n*29)%17)/16-.5,x=31+(i%4)*14+j(1)*2.5,y=(t===my?336:22)+5.5+(i/4|0)*12+j(2)*2.5,e=document.createElement('i');
     e.className='fj';e.innerHTML=FEIJAO;e.style.cssText=`left:${(x-6.5)*u}px;top:${(y-4.65)*u}px;transform:rotate(${j(3)*90}deg)`;el.append(e);feijoes[t].push(e);
     return{e,x,y,rot:j(3)*90};
   }
