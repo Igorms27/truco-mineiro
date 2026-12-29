@@ -25,7 +25,7 @@ A partida roda no navegador de quem criou a mesa. Se essa pessoa sair ou cair, o
 - Plateia: quem entra com a mesa cheia assiste, fecha dupla com outra pessoa e entra no lugar da dupla que perder. Sem dupla fechada, cada um escolhe se entra sozinho e no lugar de qual dos dois que perderam.
 - Revanche: sem ninguém de próxima, um de cada dupla precisa aceitar.
 - Família real (três figuras quaisquer: rei, dama ou valete): antes da primeira carta, pode mostrar pra todos e trocar as três, quantas vezes cair. Na mão de onze, só a dupla que não está com 11 pode trocar.
-- Se quem criou a mesa sair, fechar a aba ou cair, ela passa sozinha pra outra pessoa que ficou, com o placar, e a mão é dada de novo. Se a pessoa voltar, senta na mesma cadeira.
+- Se quem criou a mesa sair, fechar a aba ou cair, ela passa sozinha pra outra pessoa que ficou, e a mão continua da mesma jogada. Se a pessoa voltar, senta na mesma cadeira. Com menos de duas pessoas além do dono, o placar fica e a mão é dada de novo.
 - Mão de onze: a dupla vê as cartas do parceiro, um diz se joga e o outro confirma.
 - Mão de ferro (11 a 11): tudo no escuro, escolhendo na sorte. No fim, aparecem as cartas de todo mundo.
 
@@ -36,7 +36,7 @@ Tudo está em `index.html`: regras, desenhos e tela. A conexão entre os jogador
 ## Segurança das cartas
 
 - Cada convidado recebe só as próprias cartas. As dos outros chegam como quantidade.
-- Pra mesa sobreviver se o dono cair, os outros guardam uma cópia só com nomes e placar, sem carta nenhuma.
+- Pra mesa sobreviver se o dono cair, os outros guardam uma cópia com nomes e placar, e a mão em andamento trancada (AES-GCM) com a chave dividida (Shamir, dois pedaços abrem). Uma pessoa sozinha não consegue abrir; duas combinadas e mexendo no código, sim. Cada um só entrega o seu pedaço pra quem assumiu a mesa.
 - Quem entra no lugar de um robô no meio da mão só recebe cartas na mão seguinte.
 - As cartas são sorteadas com o gerador seguro do navegador.
 - **Limite conhecido:** o navegador de quem cria a mesa dá as cartas, então essa pessoa, com conhecimento técnico, ainda consegue ver todas. Só um servidor resolve isso.

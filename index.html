@@ -498,6 +498,11 @@ function passa(g,cid){
   }
   g.foi=null;g.hands=[[],[],[],[]];g.deck=[];g.out=[];g.jog=[];g.fam=[];g.vis=[];g.plays=[];g.tricks=[];g.shown=g.pend=g.prop=null;g.real=-1;g.lvl=0;g.rev=[0,0];return g;
 }
+/* o dono saiu pelo menu: a mesa vai inteira pra quem assume, na mesma jogada, e um robô segue com as cartas dele */
+function entrega(g,cid){
+  g=JSON.parse(JSON.stringify(g));g.seats.forEach((p,s)=>{if(p&&!p.bot&&p.id===cid){g.seats[s]=null;if(g.phase!=='lobby'&&s<g.n)g.seats[s]=bot(g,s)}});
+  g.pl.filter(p=>p.id===cid).forEach(p=>tira(g,p));g.troca=g.clk=g.foi=null;return g;
+}
 /* cópia da mesa que os convidados guardam: se o dono sumir (fechou a aba, caiu a internet), um deles continua daqui.
    Não vai carta nenhuma, e no lugar da identidade de cada um vai só o embaralhado dela (f), que não serve pra se passar por ninguém */
 function resumo(g,dono,f){
@@ -810,6 +815,42 @@ const SEMSALA='Mesa online só pelo site: igorms27.github.io/truco-mineiro. Aqui
 
 /* embaralhado da identidade: dá pra conferir quem é, mas não dá pra descobrir a original */
 const marcas={},marca=async id=>id[0]==='h'?id:marcas[id]||=('h'+[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('truco'+id)))].map(x=>x.toString(16).padStart(2,'0')).join(''));
+/* a mão em andamento também fica guardada com os convidados, mas trancada (AES-GCM) e com a chave em pedaços: um pedaço sozinho não diz nada,
+   com dois ela abre (Shamir). Cada um só entrega o seu pra quem assumiu a mesa, depois que o dono sumiu. Chave nova a cada jogada */
+const gf=(a,b)=>{let r=0;for(;b;b>>=1){if(b&1)r^=a;a=a<<1^(a&128?283:0)}return r},gfinv=a=>{let r=1;for(let i=0;i<254;i++)r=gf(r,a);return r};
+const b64=a=>{let t='';for(const x of a)t+=String.fromCharCode(x);return btoa(t)},de64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),acaso=n=>crypto.getRandomValues(new Uint8Array(n));
+async function tranca(g,n){
+  const K=acaso(32),A=acaso(32),iv=acaso(12),j=new TextEncoder().encode(JSON.stringify(g)),t=new Uint8Array(Math.ceil(j.length/2048)*2048).fill(32),k=await crypto.subtle.importKey('raw',K,'AES-GCM',false,['encrypt']);
+  t.set(j);const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,t)); // tamanho sempre redondo, pra não dar pista
+  return{b:b64([...iv,...c]),ps:Array.from({length:n},(_,i)=>({x:i+1,y:b64(K.map((v,j)=>v^gf(A[j],i+1)))}))};
+}
+async function destranca(b,p,q){
+  try{const d=gfinv(p.x^q.x),P=de64(p.y),Q=de64(q.y),K=P.map((v,j)=>gf(gf(v,q.x)^gf(Q[j],p.x),d)),a=de64(b),k=await crypto.subtle.importKey('raw',K,'AES-GCM',false,['decrypt']);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(0,12)},k,a.slice(12))))}catch{return null}
+}
+/* quem assumiu junta os pedaços de quem reconecta. ps: jogada -> {b, pedaços} */
+let junta=null;
+function pedacos(l){
+  if(!junta||!Array.isArray(l))return;
+  for(const m of l.slice(0,3)){if(!m||m.h!==junta.h||!Number.isInteger(m.n)||typeof m.b!=='string'||m.b.length>60000||!Number.isInteger(m.x)||m.x<1||m.x>255||typeof m.y!=='string'||m.y.length!==44)continue;
+    const j=junta.ps.get(m.n)||{b:m.b,p:[]};junta.ps.set(m.n,j);if(j.p.length<16&&!j.p.some(q=>q.x===m.x&&q.y===m.y))j.p.push({x:m.x,y:m.y})}
+  tentaAbrir();
+}
+async function tentaAbrir(){
+  const J=junta;if(!J)return;const ns=[...J.ps.keys()].sort((a,b)=>b-a);
+  for(const n of ns){const{b,p}=J.ps.get(n);for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++)if(p[i].x!==p[j].x){
+    if(n<ns[0]&&Date.now()<J.calma)return void setTimeout(tentaAbrir,500); // alguém tem uma jogada mais nova: espera um pouco pelo outro pedaço dela
+    const g=await destranca(b,p[i],p[j]);if(junta!==J)return;if(g)return retoma(g)}}
+}
+/* abriu (g) ou não deu (sem g: placar igual e mão nova) */
+function retoma(g){
+  const J=junta;if(!J)return;junta=null;clearTimeout(J.fim);
+  if(g){const donos=[cid,...J.on];for(const p of [...g.seats,...g.pl])if(p?.id){const c=donos.find(c=>marcas[c]===p.id);if(c)p.id=c;p.off=c?0:1}
+    g.dono=cid;g.foi=G.foi;g.clk=g.troca=null;g.ate=Date.now()+12000;G=g;
+    conta=g.falta?{k:g.falta.k,end:Date.now()+Math.max(8000,g.falta.left-J.passou)}:null}
+  else G.ate=Date.now()+1500;
+  esperaAte=Date.now()+15000;anuncia();changed();
+}
 /* pergunta quem tá cuidando da mesa agora (null: ninguém respondeu) */
 const sonda=c=>new Promise(r=>{const p=new Peer(PO());let t;const fim=x=>{clearTimeout(t);r(x);p.destroy()};t=setTimeout(()=>fim(null),6000);p.on('error',()=>fim(null));
   p.on('open',()=>{const k=p.connect(PID(c),{reliable:true});k.on('open',()=>k.send({ping:1}));k.on('data',m=>{if(typeof m?.pong==='string')fim(m.pong)})})});
@@ -830,29 +871,34 @@ async function hostNet(c,pronto){
   p.on('connection',k=>{
     k.on('data',m=>{if(!m||typeof m!=='object')return;const o=cs.get(k)||{};o.t=Date.now();cs.set(k,o);
       if(m.cid!==undefined){if(!CID.test(m.cid)||m.cid===cid||o.cid&&o.cid!==m.cid)return drop(k); // ninguém entra como o dono nem troca de identidade
-        o.cid=m.cid;const segue=()=>{if(dead||cs.get(k)!==o)return;o.ok=1;if(online(m.cid,true))changed();else k.send({v:viewFor(G,m.cid)});copia()},todos=()=>[...G.seats,...G.pl].filter(p=>p?.id);
+        o.cid=m.cid;const segue=()=>{if(dead||cs.get(k)!==o)return;o.ok=1;if(junta){junta.on.add(m.cid);pedacos(m.partes);return}if(online(m.cid,true))changed();else k.send({v:viewFor(G,m.cid)});copia()},todos=()=>[...G.seats,...G.pl].filter(p=>p?.id);
         if(todos().some(p=>p.id[0]==='h'))marca(m.cid).then(h=>{if(dead)return;todos().forEach(p=>{if(p.id===h)p.id=m.cid});segue()});else segue()} // mesa herdada: reconhece quem voltou
       else if(m.ping)k.send({pong:eu});
       else if(m.a&&o.ok)got(o.cid,m.a)});
     k.on('close',()=>drop(k))})};
-  const drop=k=>{const o=cs.get(k);cs.delete(k);try{k.close()}catch{}if(o?.cid&&![...cs.values()].some(x=>x.cid===o.cid)&&online(o.cid,false))changed()};
+  const drop=k=>{const o=cs.get(k);cs.delete(k);try{k.close()}catch{}if(o?.cid&&junta)junta.on.delete(o.cid);if(o?.cid&&![...cs.values()].some(x=>x.cid===o.cid)&&online(o.cid,false))changed()};
   const copia=async()=>{try{await Promise.all([cid,...[...G.seats,...G.pl].filter(p=>p?.id).map(p=>p.id)].map(marca));if(dead||!G)return;
     const f=id=>id[0]==='h'?id:marcas[id],on=new Set([...cs.values()].filter(o=>o.ok).map(o=>f(o.cid))),g=resumo(G,cid,f),b={g,ord:[...new Set([...g.seats,...g.pl].filter(p=>p?.id&&on.has(p.id)).map(p=>p.id))]},t=JSON.stringify(b);
     for(const[k,o]of cs)if(o.ok&&k.open&&o.b!==t){o.b=t;k.send({copia:b})}}catch{}};
+  let ln=0;const lacra=async()=>{try{const n=++ln,lig=[...cs].filter(([k,o])=>o.ok&&k.open),on=new Set(lig.map(([,o])=>o.cid)),de=l=>[...new Set(l.filter(p=>p&&!p.bot&&on.has(p.id)).map(p=>p.id))];
+    let q=de(G.seats);if(q.length<2)q=de([...G.seats,...G.pl]); // os pedaços ficam com quem joga; a plateia só completa se faltar gente
+    if(['lobby','match','passa'].includes(G.phase)||q.length<2){for(const[k,o]of lig)if(o.lac){o.lac=0;k.send({lacre:{h:eu,n}})}return}
+    const g=JSON.parse(JSON.stringify(G)),ps=[...g.seats,...g.pl].filter(p=>p?.id);await Promise.all(ps.map(async p=>p.id=await marca(p.id)));g.dono=null;
+    const{b,ps:pd}=await tranca(g,q.length);if(dead)return;for(const[k,o]of lig)if(k.open){o.lac=1;k.send({lacre:{h:eu,n,b,...pd[q.indexOf(o.cid)]}})}}catch{}};
   liga(peer);if(peer.destroyed)volta();
   const so=setInterval(()=>{if(![...cs.values()].some(o=>o.ok)&&[...G.seats,...G.pl].some(p=>p&&!p.bot&&p.off))confere()},20000);
   const iv=setInterval(()=>{for(const[k,o]of cs)if(Date.now()-o.t>13000)drop(k)},3000);
-  return{push(){for(const[k,o]of cs)if(o.ok&&k.open)k.send({v:viewFor(G,o.cid)});copia()},
+  return{push(){for(const[k,o]of cs)if(o.ok&&k.open)k.send({v:viewFor(G,o.cid)});copia();lacra()},
     passa(){ // entrega a mesa pra quem tá sentado, ou pra plateia, e avisa os outros pra reconectar
-      const on=id=>[...cs].find(([k,o])=>o.cid===id&&k.open),h=[...G.seats,...G.pl].find(p=>p&&!p.bot&&!p.off&&p.id!==cid&&on(p.id));if(!h)return false;
-      const kh=on(h.id)[0],g=passa(G,cid);for(const[k]of cs)if(k!==kh&&k.open)k.send({muda:1});kh.send({dono:g});return true},close(){dead=true;clearInterval(iv);clearInterval(so);peer.destroy()}};
+      const on=id=>[...cs].find(([k,o])=>o.cid===id&&k.open),h=[...G.seats,...G.pl].find(p=>p&&!p.bot&&!p.off&&p.id!==cid&&on(p.id));if(!h)return false;marcaTempo();
+      const kh=on(h.id)[0],g=entrega(G,cid);for(const[k]of cs)if(k!==kh&&k.open)k.send({muda:1});kh.send({dono:g});return true},close(){dead=true;clearInterval(iv);clearInterval(so);peer.destroy()}};
 }
 async function joinNet(c){
   if(inClaude)throw Error(SEMSALA);
-  await loadPeer();let k,dead=false,peer,ok,fail,t0=0,got1=false,pressa=false,visto=0,copia=null,tentando=false;const first=new Promise((a,b)=>{ok=a;fail=b});
+  await loadPeer();let k,dead=false,peer,ok,fail,t0=0,got1=false,pressa=false,visto=0,copia=null,lacres=[],tLacre=0,tentando=false;const first=new Promise((a,b)=>{ok=a;fail=b});
   const giveUp=setTimeout(()=>{if(!got1){dead=true;peer?.destroy();clearInterval(iv);fail(Error('Não achei essa mesa. Confere o código e se quem criou tá com o jogo aberto.'))}},28000);
   const go=()=>{if(dead)return;peer?.destroy();t0=Date.now();const p=peer=new Peer(PO());p.on('error',()=>{if(p!==peer||dead||k?.open&&Date.now()-visto<5000)return;if(pressa)setTimeout(()=>{if(pressa&&p===peer)go()},700);else t0=Math.min(t0,Date.now()-6500)}); // deu erro: tenta de novo logo
-    p.on('open',()=>{k=p.connect(PID(c),{reliable:true});k.on('open',()=>k.send({cid}));k.on('close',()=>{if(p===peer&&!dead&&!pressa)t0=Math.min(t0,Date.now()-7000)});k.on('data',m=>{t0=visto=Date.now();if(m&&m.copia){copia=m.copia;return}if(m&&m.dono&&got1){dead=true;clearInterval(iv);setTimeout(()=>{peer.destroy();herda(m.dono)},900);return}
+    p.on('open',()=>{k=p.connect(PID(c),{reliable:true});k.on('open',()=>k.send({cid,partes:lacres}));k.on('close',()=>{if(p===peer&&!dead&&!pressa)t0=Math.min(t0,Date.now()-7000)});k.on('data',m=>{t0=visto=Date.now();if(m&&m.copia){copia=m.copia;return}if(m&&m.lacre){const l=m.lacre;tLacre=visto;lacres=[...lacres.filter(x=>x.h===l.h&&x.n!==l.n),l].sort((a,b)=>b.n-a.n).slice(0,3);return}if(m&&m.dono&&got1){dead=true;clearInterval(iv);setTimeout(()=>{peer.destroy();herda(m.dono)},900);return}
       if(m&&m.muda){pressa=true;setTimeout(go,1500);return}
       if(m&&m.v)pressa=false;if(m&&m.v){got1=true;clearTimeout(giveUp);lost(false);ok();show(m.v)}})})};
   /* o dono sumiu: assume a mesa. Quem tá sentado tenta primeiro, um de cada vez, e o código da mesa só pode ser de um: se o dono ainda tá lá, não passa daqui */
@@ -860,7 +906,7 @@ async function joinNet(c){
     try{const h=await marca(cid),i=copia.ord.indexOf(h);if(Date.now()-visto<12000+(i<0?copia.ord.length:i)*6000)return;
       const p=await new Promise(a=>{const p=new Peer(PID(c),PO());p.once('open',()=>{p.removeAllListeners('error');a(p)});p.once('error',()=>{p.destroy();a(null)})});if(!p)return;
       if(dead||saindo||Date.now()-visto<4000)return p.destroy();
-      dead=true;clearInterval(iv);peer?.destroy();const g=copia.g;[...g.seats,...g.pl].forEach(q=>{if(q?.id===h)q.id=cid});g.fi=V.fi;g.hid=V.hid;herda(g,p)}catch{}finally{tentando=false}};
+      dead=true;clearInterval(iv);peer?.destroy();const g=copia.g;[...g.seats,...g.pl].forEach(q=>{if(q?.id===h)q.id=cid});g.fi=V.fi;g.hid=V.hid;herda(g,p,lacres[0]?.b?{l:lacres,passou:Math.max(0,visto-tLacre)}:null)}catch{}finally{tentando=false}};
   const iv=setInterval(()=>{if(k?.open)k.send({ping:1});if(got1)assume();if(Date.now()-t0>(pressa?4000:9000)){if(got1)lost(true);go()}},3000);
   addEventListener('visibilitychange',()=>{if(!document.hidden&&k?.open)k.send({cid})});
   go();await first;
@@ -870,15 +916,16 @@ async function joinNet(c){
 let timer,conta=null,esperaAte=0,cenaAte=0;const CENA=4000;
 const online=(id,on)=>{let c=false;for(const p of G.seats)if(p&&!p.bot&&p.id===id&&id!==cid&&!!p.off===on){p.off=on?0:1;c=true}
   for(const p of G.pl)if(p.id===id&&id!==cid&&!!p.off===on){p.off=on?0:1;c=true}return c};
-function got(id,a){const r=act(G,id,a,id===cid);if(r==='soft')publish();else if(r)changed()}
+function got(id,a){if(junta)return;const r=act(G,id,a,id===cid);if(r==='soft')publish();else if(r)changed()}
 const LIMITE=()=>window.LIMITE||60000;
 /* guarda a mesa no navegador do dono. O tempo vai junto: se ele sair da página e voltar, a conta segue de onde estava */
-function guarda(){const c=G.clk||conta;G.falta=c&&{k:c.k,left:Math.max(0,c.end-Date.now())};cofre.por({code,G})}
-addEventListener('pagehide',()=>{if(isHost&&G&&!saindo)guarda()});
+const marcaTempo=()=>{const c=G.clk||conta;G.falta=c&&{k:c.k,left:Math.max(0,c.end-Date.now())}};
+function guarda(){marcaTempo();cofre.por({code,G})}
+addEventListener('pagehide',()=>{if(isHost&&G&&!saindo&&!junta)guarda()});
 function publish(){guarda();net?.push?.();show(viewFor(G,cid))}
 function changed(){
-  clearTimeout(timer);if(G.cena){G.cena=0;cenaAte=Date.now()+CENA}
-  const n=auto(G),q=n?-1:quem(G),espera=n&&G.seats[quem(G)]?.off?Math.max(0,esperaAte-Date.now()):0,folga=Math.max(0,cenaAte-Date.now()); // a mesa espera a cena do zap acabar
+  if(junta)return;clearTimeout(timer);if(G.cena){G.cena=0;cenaAte=Date.now()+CENA}
+  const n=auto(G),q=n?-1:quem(G),espera=n&&G.seats[quem(G)]?.off&&G.seats[quem(G)].id!==G.foi?Math.max(0,esperaAte-Date.now()):0,folga=Math.max(0,cenaAte-Date.now()); // a mesa espera a cena do zap acabar
   if(q<0){G.clk=null;if(!G.seats[quem(G)]?.off)conta=null}
   else{const junto=G.phase==='reply'||G.phase==='ten',k=[G.hid,G.phase,junto?'':q,G.tricks.length,G.plays.length,G.pend?.lvl,G.out?.length].join(); // a dupla tem um tempo só pra decidir: a resposta de um não recomeça a conta
     if(conta?.k!==k)conta={k,end:Date.now()+LIMITE()+folga};G.clk=conta} // mesma vez, mesma conta: sair e voltar não recomeça
@@ -906,15 +953,17 @@ async function open(c,g){isHost=true;code=c;G=g;G.dono=cid;G.clk=null;V=P=null;c
   for(const p of G.seats)if(p&&!p.bot&&p.id!==cid)p.off=1;
   G.pl||=[];G.pk||=0;G.troca=null;for(const p of G.pl)if(p.id!==cid)p.off=1;changed()}
 /* o dono saiu e a mesa ficou comigo */
-async function herda(g,p){
+const anuncia=()=>{const eu=[...G.seats,...G.pl].find(p=>p&&p.id===cid);fx(G,{t:'dono',s:0,x:eu?eu.name:'Outra pessoa'});lost(false)};
+async function herda(g,p,l){
   isHost=true;G=g;G.dono=cid;G.ate=Date.now()+12000;net=null;conta=null;for(const p of [...G.seats,...G.pl])if(p&&!p.bot&&p.id!==cid)p.off=1;
-  const eu=[...G.seats,...G.pl].find(p=>p&&p.id===cid);fx(G,{t:'dono',s:0,x:eu?eu.name:'Outra pessoa'});lost(false);changed();
+  if(l){junta={h:l.l[0].h,on:new Set(),ps:new Map(),passou:l.passou,calma:Date.now()+3000,fim:setTimeout(retoma,15000)};pedacos(l.l)} // espera mais um pedaço da chave pra seguir da mesma jogada
+  else{if(G.falta)conta={k:G.falta.k,end:Date.now()+Math.max(8000,G.falta.left)};esperaAte=Date.now()+15000;anuncia();changed()}
   while(!net)try{net=await hostNet(code,p);p=null}catch(e){p=null;if(e.outro)return cede();await wait(3000)}
-  changed();
+  if(!junta)changed();
 }
 /* outra pessoa assumiu enquanto eu tava fora: volto como convidado */
 async function cede(){
-  clearTimeout(timer);net?.close();net=null;isHost=false;G=conta=null;LS.set('mesa',null);seen=null;lost(true);
+  clearTimeout(timer);clearTimeout(junta?.fim);junta=null;net?.close();net=null;isHost=false;G=conta=null;LS.set('mesa',null);seen=null;lost(true);
   while(!net&&!saindo)try{net=await joinNet(code)}catch{await wait(3000)}
 }
 const newCode=()=>Array.from({length:4},()=>pick([...'ABCDEFGHJKLMNPRSTUVXZ'])).join('');
