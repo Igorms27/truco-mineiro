@@ -376,7 +376,7 @@ function auto(g){
     if(!p){const n=querem(g).length,ok=n===2||n&&l.every(q=>q.vaga||q.passou);if(ok&&!T.ok)T.end=Math.min(T.end,Date.now()+5000);T.ok=ok?1:0} // todo mundo já decidiu
     return[Math.max(0,T.end-Date.now()),()=>{const n=proximos(g);if(n)troca(g,n);else if(!entram(g))livres(g).forEach(q=>q.passou=1)}];
   }
-  if(g.phase==='passa')return[g.seats.some(p=>p&&p.off)?12000:1500,()=>deal(g)]; // espera o povo reconectar
+  if(g.phase==='passa')return[g.seats.some(p=>p&&p.off&&p.id!==g.foi)?Math.max(0,(g.ate||0)-Date.now()):1500,()=>deal(g)]; // espera o povo reconectar, menos o dono que sumiu
   if(g.phase==='flip')return[1100,()=>closeTrick(g)];
   if(g.phase==='deal')return[g.iron?3200:900+g.n*330,()=>begin(g)];
   if(g.phase==='real'&&isBot(g,g.real))return[1300,()=>royal(g,g.real,true)];
@@ -479,7 +479,16 @@ function passa(g,cid){
     const t=g.score.findIndex(x=>x>=12);
     if(t>=0){g.wins[t]++;g.res={t};g.phase='match'}else{if(g.phase!=='hand')g.first=(g.first-1+g.n)%g.n;g.phase='passa';g.iron=false;g.ten=-1}
   }
-  g.hands=[[],[],[],[]];g.deck=[];g.out=[];g.jog=[];g.fam=[];g.vis=[];g.plays=[];g.tricks=[];g.shown=g.pend=g.prop=null;g.real=-1;g.lvl=0;g.rev=[0,0];return g;
+  g.foi=null;g.hands=[[],[],[],[]];g.deck=[];g.out=[];g.jog=[];g.fam=[];g.vis=[];g.plays=[];g.tricks=[];g.shown=g.pend=g.prop=null;g.real=-1;g.lvl=0;g.rev=[0,0];return g;
+}
+/* cópia da mesa que os convidados guardam: se o dono sumir (fechou a aba, caiu a internet), um deles continua daqui.
+   Não vai carta nenhuma, e no lugar da identidade de cada um vai só o embaralhado dela (f), que não serve pra se passar por ninguém */
+function resumo(g,dono,f){
+  const x=passa(g,null),z=novoJogo(),off=p=>p.off||p.id===dono?1:0;for(const k of['n','full','phase','score','wins','first','pk'])z[k]=x[k];
+  if(z.phase==='match')z.res={t:x.res.t};
+  z.seats=x.seats.map(p=>p&&(p.bot?{name:p.name,av:p.av,bot:1}:{name:p.name,av:p.av,extra:p.extra?1:0,id:f(p.id),off:off(p)}));
+  z.pl=x.pl.map(p=>({k:p.k,name:p.name,av:p.av,par:p.par,quer:p.quer,d:p.d,id:f(p.id),off:off(p)}));z.foi=f(dono);
+  return z;
 }
 /* nome não repete na mesa, nem mudando maiúscula, acento ou espaço */
 const chaveNome=n=>String(n).normalize('NFKD').replace(/[\p{M}\p{Cf}\s]/gu,'').toLowerCase();
@@ -781,39 +790,60 @@ let cert=null;
 const loadPeer=async()=>{await baixaPeer();try{if(window.peerjs?.util?.defaultConfig&&(!cert||cert.expires<Date.now()+864e5))cert=await RTCPeerConnection.generateCertificate({name:'ECDSA',namedCurve:'P-256'})}catch{}};
 const SEMSALA='Mesa online só pelo site: igorms27.github.io/truco-mineiro. Aqui dá pra jogar só neste PC.';
 
-async function hostNet(c){
+/* embaralhado da identidade: dá pra conferir quem é, mas não dá pra descobrir a original */
+const marcas={},marca=async id=>id[0]==='h'?id:marcas[id]||=('h'+[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('truco'+id)))].map(x=>x.toString(16).padStart(2,'0')).join(''));
+/* pergunta quem tá cuidando da mesa agora (null: ninguém respondeu) */
+const sonda=c=>new Promise(r=>{const p=new Peer(PO());let t;const fim=x=>{clearTimeout(t);r(x);p.destroy()};t=setTimeout(()=>fim(null),6000);p.on('error',()=>fim(null));
+  p.on('open',()=>{const k=p.connect(PID(c),{reliable:true});k.on('open',()=>k.send({ping:1}));k.on('data',m=>{if(typeof m?.pong==='string')fim(m.pong)})})});
+const OUTRO=()=>Object.assign(Error('Outra pessoa já cuida dessa mesa.'),{outro:1});
+
+async function hostNet(c,pronto){
   if(inClaude)throw Error(SEMSALA);
-  await loadPeer();const cs=new Map();let dead=false;
-  let peer=await new Promise((ok,no)=>{let tries=0;const go=()=>{const p=new Peer(PID(c),PO());p.once('open',()=>ok(p));p.once('error',e=>{p.destroy();e.type==='unavailable-id'&&tries++<8?setTimeout(go,2500):no(Error('Não consegui abrir a mesa. Confere a internet e tenta de novo.'))})};go()});
+  await loadPeer();const cs=new Map(),eu=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16)).join('-');let dead=false,vendoQuem=false;
+  let peer=pronto||await new Promise((ok,no)=>{let tries=0;const go=()=>{const p=new Peer(PID(c),PO());p.once('open',()=>{p.removeAllListeners('error');ok(p)}); // depois de aberta, um erro com um convidado não pode derrubar a mesa
+    p.once('error',async e=>{p.destroy();const uso=e.type==='unavailable-id';if(uso&&await sonda(c))return no(OUTRO());uso&&tries++<8?setTimeout(go,2500):no(Error('Não consegui abrir a mesa. Confere a internet e tenta de novo.'))})};go()});
+  /* a internet do dono caiu e alguém já assumiu? Então ele volta como convidado, na mesma cadeira */
+  const confere=async()=>{if(dead||vendoQuem)return;vendoQuem=true;const x=await sonda(c);vendoQuem=false;if(x&&x!==eu&&!dead)cede()};
   /* se a conexão de um convidado falha na entrada, o PeerJS derruba a mesa toda: abre de novo com o mesmo código e o pessoal reconecta */
   const volta=()=>{if(dead)return;const p=new Peer(PID(c),PO());
-    p.once('open',()=>{if(dead)return p.destroy();liga(p)});p.once('error',()=>{if(peer!==p){p.destroy();setTimeout(volta,2000)}})};
-  const liga=p=>{peer=p;p.on('error',()=>{});p.on('close',()=>{if(peer===p&&!dead)setTimeout(volta,400)});
+    p.once('open',()=>{if(dead)return p.destroy();liga(p)});p.once('error',e=>{if(peer!==p){p.destroy();if(e.type==='unavailable-id')confere();setTimeout(volta,2000)}})};
+  const liga=p=>{peer=p;p.on('error',e=>{if(e.type==='unavailable-id')confere()});p.on('close',()=>{if(peer===p&&!dead)setTimeout(volta,400)});
   p.on('disconnected',()=>{if(!dead)setTimeout(()=>{try{if(!p.destroyed)p.reconnect()}catch{}},1500)});
   p.on('connection',k=>{
     k.on('data',m=>{if(!m||typeof m!=='object')return;const o=cs.get(k)||{};o.t=Date.now();cs.set(k,o);
       if(m.cid!==undefined){if(!CID.test(m.cid)||m.cid===cid||o.cid&&o.cid!==m.cid)return drop(k); // ninguém entra como o dono nem troca de identidade
-        o.cid=m.cid;if(online(m.cid,true))changed();else k.send({v:viewFor(G,m.cid)})}
-      else if(m.ping)k.send({pong:1});
-      else if(m.a&&o.cid)got(o.cid,m.a)});
+        o.cid=m.cid;const segue=()=>{if(dead||cs.get(k)!==o)return;o.ok=1;if(online(m.cid,true))changed();else k.send({v:viewFor(G,m.cid)});copia()},todos=()=>[...G.seats,...G.pl].filter(p=>p?.id);
+        if(todos().some(p=>p.id[0]==='h'))marca(m.cid).then(h=>{if(dead)return;todos().forEach(p=>{if(p.id===h)p.id=m.cid});segue()});else segue()} // mesa herdada: reconhece quem voltou
+      else if(m.ping)k.send({pong:eu});
+      else if(m.a&&o.ok)got(o.cid,m.a)});
     k.on('close',()=>drop(k))})};
   const drop=k=>{const o=cs.get(k);cs.delete(k);try{k.close()}catch{}if(o?.cid&&![...cs.values()].some(x=>x.cid===o.cid)&&online(o.cid,false))changed()};
+  const copia=async()=>{try{await Promise.all([cid,...[...G.seats,...G.pl].filter(p=>p?.id).map(p=>p.id)].map(marca));if(dead||!G)return;
+    const f=id=>id[0]==='h'?id:marcas[id],on=new Set([...cs.values()].filter(o=>o.ok).map(o=>f(o.cid))),g=resumo(G,cid,f),b={g,ord:[...new Set([...g.seats,...g.pl].filter(p=>p?.id&&on.has(p.id)).map(p=>p.id))]},t=JSON.stringify(b);
+    for(const[k,o]of cs)if(o.ok&&k.open&&o.b!==t){o.b=t;k.send({copia:b})}}catch{}};
   liga(peer);if(peer.destroyed)volta();
+  const so=setInterval(()=>{if(![...cs.values()].some(o=>o.ok)&&[...G.seats,...G.pl].some(p=>p&&!p.bot&&p.off))confere()},20000);
   const iv=setInterval(()=>{for(const[k,o]of cs)if(Date.now()-o.t>13000)drop(k)},3000);
-  return{push(){for(const[k,o]of cs)if(o.cid&&k.open)k.send({v:viewFor(G,o.cid)})},
+  return{push(){for(const[k,o]of cs)if(o.ok&&k.open)k.send({v:viewFor(G,o.cid)});copia()},
     passa(){ // entrega a mesa pra quem tá sentado, ou pra plateia, e avisa os outros pra reconectar
       const on=id=>[...cs].find(([k,o])=>o.cid===id&&k.open),h=[...G.seats,...G.pl].find(p=>p&&!p.bot&&!p.off&&p.id!==cid&&on(p.id));if(!h)return false;
-      const kh=on(h.id)[0],g=passa(G,cid);for(const[k]of cs)if(k!==kh&&k.open)k.send({muda:1});kh.send({dono:g});return true},close(){dead=true;clearInterval(iv);peer.destroy()}};
+      const kh=on(h.id)[0],g=passa(G,cid);for(const[k]of cs)if(k!==kh&&k.open)k.send({muda:1});kh.send({dono:g});return true},close(){dead=true;clearInterval(iv);clearInterval(so);peer.destroy()}};
 }
 async function joinNet(c){
   if(inClaude)throw Error(SEMSALA);
-  await loadPeer();let k,dead=false,peer,ok,fail,t0=0,got1=false,pressa=false;const first=new Promise((a,b)=>{ok=a;fail=b});
+  await loadPeer();let k,dead=false,peer,ok,fail,t0=0,got1=false,pressa=false,visto=0,copia=null,tentando=false;const first=new Promise((a,b)=>{ok=a;fail=b});
   const giveUp=setTimeout(()=>{if(!got1){dead=true;peer?.destroy();clearInterval(iv);fail(Error('Não achei essa mesa. Confere o código e se quem criou tá com o jogo aberto.'))}},28000);
-  const go=()=>{if(dead)return;peer?.destroy();t0=Date.now();const p=peer=new Peer(PO());p.on('error',()=>{if(p!==peer||dead)return;if(pressa)setTimeout(()=>{if(pressa&&p===peer)go()},700);else t0=Math.min(t0,Date.now()-6500)}); // deu erro: tenta de novo logo
-    p.on('open',()=>{k=p.connect(PID(c),{reliable:true});k.on('open',()=>k.send({cid}));k.on('close',()=>{if(p===peer&&!dead&&!pressa)t0=Math.min(t0,Date.now()-7000)});k.on('data',m=>{t0=Date.now();if(m&&m.dono&&got1){dead=true;clearInterval(iv);setTimeout(()=>{peer.destroy();herda(m.dono)},900);return}
+  const go=()=>{if(dead)return;peer?.destroy();t0=Date.now();const p=peer=new Peer(PO());p.on('error',()=>{if(p!==peer||dead||k?.open&&Date.now()-visto<5000)return;if(pressa)setTimeout(()=>{if(pressa&&p===peer)go()},700);else t0=Math.min(t0,Date.now()-6500)}); // deu erro: tenta de novo logo
+    p.on('open',()=>{k=p.connect(PID(c),{reliable:true});k.on('open',()=>k.send({cid}));k.on('close',()=>{if(p===peer&&!dead&&!pressa)t0=Math.min(t0,Date.now()-7000)});k.on('data',m=>{t0=visto=Date.now();if(m&&m.copia){copia=m.copia;return}if(m&&m.dono&&got1){dead=true;clearInterval(iv);setTimeout(()=>{peer.destroy();herda(m.dono)},900);return}
       if(m&&m.muda){pressa=true;setTimeout(go,1500);return}
       if(m&&m.v)pressa=false;if(m&&m.v){got1=true;clearTimeout(giveUp);lost(false);ok();show(m.v)}})})};
-  const iv=setInterval(()=>{if(k?.open)k.send({ping:1});if(Date.now()-t0>(pressa?4000:9000)){if(got1)lost(true);go()}},3000);
+  /* o dono sumiu: assume a mesa. Quem tá sentado tenta primeiro, um de cada vez, e o código da mesa só pode ser de um: se o dono ainda tá lá, não passa daqui */
+  const assume=async()=>{if(!copia||tentando||dead||saindo)return;tentando=true;
+    try{const h=await marca(cid),i=copia.ord.indexOf(h);if(Date.now()-visto<12000+(i<0?copia.ord.length:i)*6000)return;
+      const p=await new Promise(a=>{const p=new Peer(PID(c),PO());p.once('open',()=>{p.removeAllListeners('error');a(p)});p.once('error',()=>{p.destroy();a(null)})});if(!p)return;
+      if(dead||saindo||Date.now()-visto<4000)return p.destroy();
+      dead=true;clearInterval(iv);peer?.destroy();const g=copia.g;[...g.seats,...g.pl].forEach(q=>{if(q?.id===h)q.id=cid});g.fi=V.fi;g.hid=V.hid;herda(g,p)}catch{}finally{tentando=false}};
+  const iv=setInterval(()=>{if(k?.open)k.send({ping:1});if(got1)assume();if(Date.now()-t0>(pressa?4000:9000)){if(got1)lost(true);go()}},3000);
   addEventListener('visibilitychange',()=>{if(!document.hidden&&k?.open)k.send({cid})});
   go();await first;
   return{send(a){if(k?.open)k.send({a})},close(){dead=true;clearInterval(iv);peer.destroy()}};
@@ -858,18 +888,23 @@ async function open(c,g){isHost=true;code=c;G=g;G.dono=cid;G.clk=null;V=P=null;c
   for(const p of G.seats)if(p&&!p.bot&&p.id!==cid)p.off=1;
   G.pl||=[];G.pk||=0;G.troca=null;for(const p of G.pl)if(p.id!==cid)p.off=1;changed()}
 /* o dono saiu e a mesa ficou comigo */
-async function herda(g){
-  isHost=true;G=g;G.dono=cid;net=null;for(const p of [...G.seats,...G.pl])if(p&&!p.bot&&p.id!==cid)p.off=1;
+async function herda(g,p){
+  isHost=true;G=g;G.dono=cid;G.ate=Date.now()+12000;net=null;conta=null;for(const p of [...G.seats,...G.pl])if(p&&!p.bot&&p.id!==cid)p.off=1;
   const eu=[...G.seats,...G.pl].find(p=>p&&p.id===cid);fx(G,{t:'dono',s:0,x:eu?eu.name:'Outra pessoa'});lost(false);changed();
-  while(!net)try{net=await hostNet(code)}catch{await wait(3000)}
+  while(!net)try{net=await hostNet(code,p);p=null}catch(e){p=null;if(e.outro)return cede();await wait(3000)}
   changed();
+}
+/* outra pessoa assumiu enquanto eu tava fora: volto como convidado */
+async function cede(){
+  clearTimeout(timer);net?.close();net=null;isHost=false;G=conta=null;LS.set('mesa',null);seen=null;lost(true);
+  while(!net&&!saindo)try{net=await joinNet(code)}catch{await wait(3000)}
 }
 const newCode=()=>Array.from({length:4},()=>pick([...'ABCDEFGHJKLMNPRSTUVXZ'])).join('');
 $('bNew').onclick=()=>named()&&enter(()=>open(newCode(),novoJogo()),'Abrindo a mesa…');
 $('bSolo').onclick=()=>named()&&enter(()=>{const g=novoJogo();g.seats[0]={name:me.name.slice(0,12),av:me.av,id:cid};return open('',g)},'');
 $('fJoin').onsubmit=e=>{e.preventDefault();const c=$('code').value.trim().toUpperCase();if(!named())return;if(!/^[A-Z]{4}$/.test(c))return hmsg('O código tem 4 letras.');
   enter(async()=>{isHost=false;code=c;V=P=null;cur=null;seen=null;net=await joinNet(c);if(ocupado(me.name)){net.close();net=null;setTimeout(()=>$('name').select(),50);throw Error(`Já tem ${me.name} nessa mesa. Escolhe outro nome.`)}},'Procurando a mesa…')};
-const old=cofre.ler();if(old?.G){$('bBack').hidden=false;$('bBack').textContent=old.code?'Voltar pra mesa '+old.code:'Continuar o jogo';$('bBack').onclick=()=>enter(()=>open(old.code,old.G),'Voltando pra mesa…')}
+const old=cofre.ler();if(old?.G){$('bBack').hidden=false;$('bBack').textContent=old.code?'Voltar pra mesa '+old.code:'Continuar o jogo';$('bBack').onclick=()=>enter(()=>open(old.code,old.G).catch(async e=>{if(!e.outro)throw e;isHost=false;G=null;LS.set('mesa',null);net=await joinNet(old.code)}),'Voltando pra mesa…')}
 const h0=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h0))$('code').value=h0;
 
 /* ---------- posições ---------- */
