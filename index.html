@@ -205,7 +205,7 @@ button.btn:not(:disabled):active{translate:0;box-shadow:0 1px 0 var(--s)}
   <div id="tip"><span></span></div><div id="hand"></div>
   <div id="bubs"></div>
 </div>
-  <div id="hud"></div><div id="acts"></div><div id="panel"></div><div id="shout"></div>
+  <div id="hud"></div><div id="acts"></div><div id="panel"></div><div id="falas"></div><div id="shout"></div>
 </main>
 <div id="modal"></div>
 
@@ -1112,18 +1112,29 @@ function drawActs(){
   const cr=canRaise(V,cur);
   a.innerHTML=`<button class="btn wht" data-a="say">Falar<kbd>F</kbd></button><button class="btn red truco" data-a="raise" ${cr?'':'disabled'}>${CALL[Math.min(4,V.lvl+1)]}!<kbd>T</kbd></button>${pilha(V)?`<button class="btn wht" data-a="ver" title="Só você vê a sua mão" ${V.phase==='canga'?'disabled':''}>${vendo()||V.phase==='canga'&&V.mine.length===1?'Esconder mão':'Ver mão'}<kbd>E</kbd></button>`:`<button class="btn wht ${cover?'on':''}" data-a="cov" aria-pressed="${cover}" ${canCover(V)&&V.turn===cur?'':'disabled'}>Esconder<kbd>E</kbd></button>`}`;
 }
-$('acts').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='pl')return plateia();if(a==='raise')send({t:'raise',s:cur});if(a==='cov'){cover=!cover;drawHand();drawActs()}if(a==='ver'){espia=!vendo();drawHand();drawActs();drawPanel()}if(a==='say'){phrases=!phrases;drawPanel()}};
+$('acts').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='pl')return plateia();if(a==='raise')send({t:'raise',s:cur});if(a==='cov'){cover=!cover;drawHand();drawActs()}if(a==='ver'){espia=!vendo();drawHand();drawActs();drawPanel()}if(a==='say'){phrases=!phrases;drawFalas()}};
 addEventListener('keydown',e=>{ // atalhos: 1 2 3 joga, T truco, E esconde, F fala, A aceita, C corre
   if(!V||$('game').hidden||e.target.matches('input')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
-  const k=e.key.toLowerCase();if(k==='escape'){if(M)closeM();else if(phrases){phrases=false;drawPanel()}return}
+  const k=e.key.toLowerCase();if(k==='escape'){if(M)closeM();else if(phrases){phrases=false;drawFalas()}return}
   if(M||curtain||fila)return;const q=x=>document.querySelector(x+':not(:disabled)')?.click();
   if('123'.includes(k)&&k)$('hand').children[k-1]?.click();
   else if(k==='r')q('#panel [data-p=v]');
   else if(k==='t')V.phase==='reply'?q('#panel [data-p=r]'):q('#acts [data-a=raise]');
   else if(k==='e')q('#acts [data-a=cov],#acts [data-a=ver]');else if(k==='f')q('#acts [data-a=say]');
   else if(k==='a')q('#panel [data-p=y],#panel [data-p=ty],#panel [data-p=ry]');else if(k==='c')q('#panel [data-p=n],#panel [data-p=tn],#panel [data-p=rn]')});
-let pk='';
+let pk='',fk='';
+/* as falas ficam à parte: dá pra falar com qualquer outro painel aberto, até decidindo o truco.
+   No PC abrem coladas à esquerda do botão Falar, sem cobrir a mão */
+function drawFalas(){
+  const el=$('falas');let h='';
+  if(phrases&&cur!==null&&!curtain&&!['lobby','match'].includes(V.phase)){
+    const b=$('acts').querySelector('[data-a=say]'),ld=lado(),x=Math.round(Math.min(b?b.getBoundingClientRect().left:L.W/2,ld?ld.x-V.hands[cur].length*L.hw*.55:L.W/2-L.hw*1.6)-16),w=Math.min(330,x-12);
+    h=`<div class="panel falas" style="${L.W>=900?`left:${x-w}px;right:auto;width:${w}px;bottom:14px`:'bottom:70px;z-index:23'}"><div class="row" style="flex-wrap:wrap;gap:8px">${FALAS.map((f,i)=>`<button class="btn wht" style="flex:1 1 44%" data-f="${i}">${f}</button>`).join('')}</div></div>`}
+  if(h===fk)return;const abriu=!fk;fk=h;el.innerHTML=h;if(h&&abriu)anim(el.firstChild,[{transform:'translateY(40px) scale(.8)',opacity:0},{}],{duration:220,easing:'cubic-bezier(.3,1.6,.5,1)'});
+}
+$('falas').onclick=e=>{const b=e.target.closest('[data-f]');if(b){phrases=false;drawFalas();send({t:'say',s:cur,k:+b.dataset.f})}};
 function drawPanel(){
+  drawFalas();
   const el=$('panel'),up=`bottom:${76+L.hw*1.4}px`;let h='';
   if(V.phase==='lobby'){
     const mySeat=V.seats[V.mine[0]],dono=BICHO.map((_,i)=>V.seats.find(q=>q&&q!==mySeat&&q.av===i)),eu=mySeat?mySeat.av:me.av;
@@ -1144,13 +1155,10 @@ function drawPanel(){
     h=`<div id="royal"><svg viewBox="0 0 120 60" width="96" aria-hidden="true"><path d="M8 52 2 14l27 18L60 2l31 30 27-18-6 38z" fill="#ffc41f" stroke="#7a5200" stroke-width="4" stroke-linejoin="round"/><circle cx="60" cy="38" r="6" fill="#d5301f"/><circle cx="32" cy="42" r="4" fill="#1b5fc2"/><circle cx="88" cy="42" r="4" fill="#1b5fc2"/></svg><h2>Família real!</h2><p>${esc(V.seats[V.shown.s].name)} mostrou e vai trocar as cartas</p><div class="pair">${V.shown.cards.map((c,i)=>card(c,`transform:rotate(${(i-1)*7}deg) translateY(${i===1?-8:0}px)`)).join('')}</div></div>`;
   }else if(V.phase==='real'&&V.real>=0&&V.real===cur&&!curtain){
     h=`<div class="panel" style="${up}"><h2>Família real!</h2><p>Só figura na mão. Mostra pra todo mundo e troca as três?</p><div class="row"><button class="btn red" data-p="ry">Mostrar e trocar<kbd>A</kbd></button><button class="btn wht" data-p="rn">Ficar com elas<kbd>C</kbd></button></div></div>`;
-  }else if(V.phase==='play'&&pilha(V)&&V.turn===cur&&!phrases){
+  }else if(V.phase==='play'&&pilha(V)&&V.turn===cur){
     const ld=lado(),mini=ld&&ld.w<230;
     h=`<div class="panel ${mini?'mini':''}" id="rev" style="bottom:${ld?74:82+L.hw*.2}px${ld?`;left:${ld.p}px;width:${ld.w}px`:''}"><p>${mini?'Sua vez!':(V.plays.length?'Sua vez!':'Você cangou, começa por você!')+' '+(V.hands[cur].length>1?'A mais forte tá embaixo.':'É a sua última carta.')}</p><button class="btn red" data-p="v">REVELAR<kbd>R</kbd></button></div>`;
-  }else if(phrases&&cur!==null&&!curtain){
-    /* no PC as falas abrem coladas à esquerda do botão Falar, sem cobrir a mão */
-    const b=$('acts').querySelector('[data-a=say]'),x=Math.round(Math.min(b?b.getBoundingClientRect().left:L.W/2,L.W/2-L.hw*1.6)-16),w=Math.min(330,x-12);
-    h=`<div class="panel falas" style="${L.W>=900?`left:${x-w}px;right:auto;width:${w}px;bottom:14px`:'bottom:70px'}"><div class="row" style="flex-wrap:wrap;gap:8px">${FALAS.map((f,i)=>`<button class="btn wht" style="flex:1 1 44%" data-p="s${i}">${f}</button>`).join('')}</div></div>`}
+  }
   if(!h&&!V.mine.length&&V.phase!=='match'){const eu=meuPl(),o=eu&&!eu.par&&V.pl.find(p=>p.quer===eu.k);
     if(o)h=`<div class="panel" style="bottom:78px"><h2>${esc(o.name)} te chamou!</h2><p>Fecha dupla pra entrar na próxima?</p><div class="row"><button class="btn red" data-pl="chama.${o.k}">Fechar dupla</button><button class="btn wht" data-pl="recusa.${o.k}">Agora não</button></div></div>`}
   if(h===pk)return;pk=h;el.innerHTML=h;if(h&&(el.firstChild.style.bottom||el.firstChild.id==='royal'))anim(el.firstChild,[{transform:'translateY(40px) scale(.8)',opacity:0},{}],{duration:220,easing:'cubic-bezier(.3,1.6,.5,1)'});
@@ -1161,7 +1169,6 @@ $('panel').onclick=async e=>{if(plClique(e))return;const b=e.target.closest('[da
   if(k==='v')return send({t:'play',s:cur});
   if('ynr'.includes(k))return send({t:'reply',s:cur,r:k});
   if(k==='ty'||k==='tn')return send({t:'ten',s:cur,y:k==='ty'});
-  if(/^s\d$/.test(k)){phrases=false;drawPanel();return send({t:'say',s:cur,k:+k[1]})}
   if(k==='start')send({t:'start'});
   if(k==='deck')send({t:'deck'});
   if(k==='mode')send({t:'mode',n:V.n===4?2:4});
