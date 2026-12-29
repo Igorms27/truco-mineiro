@@ -760,6 +760,7 @@ function volume(k,v){vol[k]=v;LS.set(k==='e'?'volE':'volM',v);audio();const g=k=
 const audio=()=>{try{
   if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();mesaSom=ac.createDynamicsCompressor();mesaSom.threshold.value=-14;mesaSom.ratio.value=5;volE=ac.createGain();volM=ac.createGain();volE.gain.value=ganho(vol.e);volM.gain.value=ganho(vol.m);const meio=ac.createGain(),teto=ac.createWaveShaper();meio.gain.value=.5;teto.curve=Float32Array.from({length:2049},(_,i)=>{const y=(i/1024-1)*2,m=Math.abs(y);return m<.7?y:Math.sign(y)*(.7+.25*Math.tanh((m-.7)/.25))});mesaSom.connect(meio);meio.connect(teto);teto.connect(volE); // teto macio: pancada forte não estoura a caixa
     volE.connect(ac.destination);volM.connect(ac.destination);
+    setTimeout(()=>{try{modaV||=moda()}catch{}},3000); // a moda da vitória fica pronta antes, pra não engasgar na hora
     for(const k in SOM)ac.decodeAudioData(Uint8Array.from(atob(SOM[k]),c=>c.charCodeAt(0)).buffer,b=>{ // acha a batida, pra ela cair na hora certa da animação
       const a=b.getChannelData(0);let p=0,i=0;for(const x of a)p=Math.max(p,Math.abs(x));while(Math.abs(a[i])<p*.3)i++;buf[k]={b,on:i/b.sampleRate}},()=>{})}
   if(ac.state!=='running')ac.resume().catch(()=>{});musica()}catch{}};
@@ -778,10 +779,44 @@ function corda(f,t,v=.3,d=1.1){if(!vol.e||!ac)return;
 /* ruído filtrado que varre de f0 a f1: vento (cresce) ou estouro (morre) */
 function sopro(d,f0,f1,v,cresce){if(!vol.e||!ac)return;const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++){const k=i/n;a[i]=(Math.random()*2-1)*(cresce?k*k*Math.min(1,(1-k)*12):(1-k)**3)}
   const s=ac.createBufferSource(),f=ac.createBiquadFilter(),t=ac.currentTime;s.buffer=b;f.type=cresce?'bandpass':'lowpass';f.Q.value=cresce?1.2:.5;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);s.connect(f);sai(f,v);s.start()}
+/* violão: seis cordas com baixo, batida de mão e caixa de madeira. toques: [segundos, corda (0 é o mizão), nota, força, abafado] */
+function violao(toques,dur){
+  const R=ac.sampleRate,N=R*dur|0,seco=new Float32Array(N+1),b=ac.createBuffer(1,N,R),o=b.getChannelData(0);
+  for(let c=0;c<6;c++){const l=toques.filter(x=>x[1]===c).sort((a,b)=>a[0]-b[0]);
+    l.forEach(([t,,m,v,mudo],q)=>{
+      const f=440*2**((m-69)/12),per=R/f-.5,n=Math.floor(per-.2),fr=per-n,ap=(1-fr)/(1+fr),d=new Float32Array(n),i0=t*R|0,fim=Math.min(N,q+1<l.length?l[q+1][0]*R|0:N); // a corda soa até ser tocada de novo
+      const e=new Float32Array(n),pos=Math.max(1,n*.17|0),mole=.8-.035*c-.1*v;let x=0,s=0;for(let i=0;i<n;i++)e[i]=x=x*mole+(Math.random()*2-1)*(1-mole);
+      for(let i=0;i<n;i++){d[i]=e[i]-e[(i+n-pos)%n];s+=d[i]/n}let p=0;for(let i=0;i<n;i++){d[i]-=s;p+=d[i]*d[i]/n}p=v*.2/Math.sqrt(p);
+      const dura=mudo?.1:8.5-c*.9,perde=10**(-3/(f*dura));let ant=0,xa=0,ya=0;
+      for(let k=0,i=i0;i<fim;i++,k++){const j=k%n,y=d[j],m=perde*(.5*y+.5*ant),z=ap*m+xa-ap*ya;ant=y;xa=m;ya=z;d[j]=z;seco[i]+=y*p*Math.min(1,k/30,(fim-i)/(R*.006))}
+    })}
+  /* a unha passando nas cordas */
+  for(const[t,c,,v]of toques){let a=0;for(let i=0,k=t*R|0;i<R*.012&&k+i<N;i++){const w=Math.random()*2-1;seco[k+i]+=(w-a)*v*.022*(1-i/(R*.012));a=w}}
+  /* a caixa: madeira e ar ressoando no grave, e o brilho cortado em cima */
+  const cx=[[104,9,.5],[196,11,.42],[290,12,.2],[415,9,.2]].map(([f,Q,g])=>{const w=2*Math.PI*f/R,al=Math.sin(w)/(2*Q),a0=1+al;return{b:al/a0*g*3,a1:-2*Math.cos(w)/a0,a2:(1-al)/a0,x1:0,x2:0,y1:0,y2:0}}),lp=1-Math.exp(-2*Math.PI*2700/R);
+  let u=0,pico=0;for(let i=0;i<N;i++){const x=seco[i];let y=x;for(const q of cx){const z=q.b*(x-q.x2)-q.a1*q.y1-q.a2*q.y2;q.x2=q.x1;q.x1=x;q.y2=q.y1;q.y1=z;y+=z}u+=(y-u)*lp;o[i]=u}
+  /* um tiquinho de sala, sem virar igreja */
+  for(const[ms,g]of[[23,.13],[41,.09],[67,.06]]){const a=ms*R/1000|0;for(let i=N-1;i>=a;i--)o[i]+=o[i-a]*g}
+  for(let i=0;i<N;i++)pico=Math.max(pico,Math.abs(o[i]));for(let i=0;i<N;i++)o[i]*=.95/pico*Math.min(1,(N-i)/(R*.5));
+  return b;
+}
+/* vitória: batida de moda sertaneja em sol, dó, ré e um acorde cheio pra fechar */
+let modaV=null;
+function moda(){
+  const T=.44,A={G:[43,47,50,55,59,67],C:[0,48,52,55,60,64],D:[0,0,50,57,62,66]},l=[];
+  const bate=(t,a,v,sobe,ab)=>{const c=[0,1,2,3,4,5].filter(c=>A[a][c]&&(!sobe||c>1));if(sobe)c.reverse();c.forEach((c,i)=>l.push([t*T+i*(sobe?.007:v>.9?.017:.011)+Math.random()*.003,c,A[a][c],v*(.86+Math.random()*.2)*(sobe?.8:1),ab]))};
+  const baixo=(t,c,m,v=.95)=>l.push([t*T,c,m,v]);
+  const vira=(t,a,c,m)=>{baixo(t,c,m);bate(t+.5,a,.62);bate(t+.75,a,.5,true)};
+  vira(0,'G',0,43);vira(1,'G',2,50);vira(2,'C',1,48);vira(3,'D',2,50);
+  bate(4,'D',.7);bate(4.25,'D',.55,true);baixo(4.5,1,45,.8);baixo(4.75,1,47,.85); // o baixo caminha até o sol
+  bate(5,'G',1);
+  return violao(l,5*T+3);
+}
+function tocaModa(){if(!vol.e||!ac)return;modaV||=moda();const s=ac.createBufferSource();s.buffer=modaV;abaixa(1);sai(s,.62);s.onended=()=>abaixa(0);s.start()}
 /* a música abaixa na hora da cena */
 const abaixa=x=>{if(ac)volM.gain.setTargetAtTime(ganho(vol.m)*(x?.12:1),ac.currentTime,x?.15:.6)};
 const acorde=(fs,t,v,p=.022,d)=>fs.forEach((f,i)=>corda(f,t+i*p,v,d));
-const SOL=[196,246.9,293.7,392],RE=[146.8,220,293.7,370],DO=[130.8,196,261.6,329.6];
+const SOL=[196,246.9,293.7,392],RE=[146.8,220,293.7,370];
 const S={card(){toca('p1 p2 p3 p4',.01,1.3)},flip(){toca('d1 d2 d3',.01,.8)},junta(){toca('j1 j2',.05,.55)},
  embaralha(){toca('e1',.06,.75)},da(t,pan){toca('d1 d2 d3 d4 d5 d6',t,.95,{pan})},
  feijao(t,pan){toca('p1 p2 p3 p4',t,.5,{tom:2.1,pan})},
@@ -793,7 +828,7 @@ const S={card(){toca('p1 p2 p3 p4',.01,1.3)},flip(){toca('d1 d2 d3',.01,.8)},jun
   sopro(.7,3800,140,.45);S.slam();toca('m1 m2',.03,1,{tom:.5});toca('m1 m2',.1,.7,{tom:.62});for(let i=0;i<13;i++)toca('p1 p2 p3 p4',.32+i*.075+Math.random()*.07,.75*(1-i/16),{tom:1.3+Math.random()*.9,pan:Math.random()*1.4-.7});acorde(SOL,.62,.4,.02,2);acorde([98,146.8,196],.62,.4,.02,2)},
  joga(){sopro(.32,500,1700,.1,true)},ploft(){sopro(.22,2400,180,.42);toca('d1 d2 d3',.01,.9,{tom:.6})},crec(){toca('p2 p4',.01,1,{tom:1.7});sopro(.2,3000,400,.22)},pof(){toca('p1 p3',.01,1.2,{tom:1.2});toca('m1',.01,.9,{tom:1.3})},
  co(){const t=.95+Math.random()*.15;corda(784*t,0,.3,.18);corda(1046.5*t,.07,.34,.25)},
- turn(){corda(587.3,0,.3,.7);corda(784,.09,.3,.8)},win(){acorde(SOL,0,.32);acorde(DO,.26,.32);acorde(RE,.52,.32);acorde(SOL,.78,.36,.03,2);[587.3,784].forEach((f,i)=>corda(f,.98+i*.13,.3,1.6))}};
+ turn(){corda(587.3,0,.3,.7);corda(784,.09,.3,.8)},win(){tocaModa()}};
 /* ritmo de dar as cartas: embaralha, depois uma por uma a partir de quem começa */
 const DA0=.52,DAK=.11,daHora=k=>DA0+.2+k*DAK;
 
