@@ -15,7 +15,7 @@ const tela=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height
 const imagem=svg=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(tela(640,896,x=>x.drawImage(i,0,0,640,896)));i.onerror=no;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="640" height="896" '))});
 
 /* ---------- bichos ---------- */
-const PELO=['#f7f3ea','#ee7b27','#a86a35','#f4b03c','#f7f3ea','#8d8f99'];
+const PELO=['#f7f3ea','#ee7b27','#a86a35','#f4b03c','#f7f3ea','#8d8f99','#5d6879'];
 function cabeca(a){
   const g=new Group(),p=mat(PELO[a]),b=mat('#fffdf5',{roughness:.3}),pr=mat('#160b08',{roughness:.2}),esc=mat('#2a1209'),creme=mat('#fff4e2'),B=(m,x,y,z,s)=>add(g,bola,m,x,y,z,s);
   B(p,0,0,0,a===2?[1,.95,1.02]:a===5?[.86,1.05,.92]:[1,.95,.95]);
@@ -27,6 +27,9 @@ function cabeca(a){
     [[-.5,.66,.52],[0,.8,.52],[.5,.66,.52],[-.85,.1,.42],[.85,.1,.42],[-.82,-.28,.42],[.82,-.28,.42],[-.25,.62,.72],[.25,.62,.72],[-.9,.3,-.1],[.9,.3,-.1]].forEach(([x,y,z])=>B(esc,x,y,z,[.12,.09,.09]))}
   if(a===4){const r=mat('#f2a0a0'),n=mat('#2f2a2a');add(g,new RoundedBoxGeometry(1.3,.8,.9,5,.34),r,0,-.42,.8);B(esc,-.28,-.28,1.24,[.1,.13,.06]);B(esc,.28,-.28,1.24,[.1,.13,.06]);B(n,-.45,.26,.42,[.52,.6,.56]);for(const s of[-1,1]){const e=B(s<0?n:p,s*1.12,.38,-.1,[.42,.2,.14]);e.rotation.z=s*.25;const c=add(g,new ConeGeometry(.15,.62,14),mat('#f3e2b8'),s*.55,1.08,-.05);c.rotation.z=-s*.35}boca=[0,-.74,1.12];oy=.3}
   if(a===5){const c=mat('#e4e2df'),e2=mat('#55565f');add(g,new RoundedBoxGeometry(1.05,.95,1.15,5,.36),c,0,-.45,.78);B(esc,-.2,-.24,1.34,[.09,.12,.05]);B(esc,.2,-.24,1.34,[.09,.12,.05]);for(const s of[-1,1]){const o=B(p,s*.62,1.35,-.15,[.21,.8,.15]);o.rotation.z=-s*.22;const i=B(mat('#e8b4b0'),s*.62,1.32,-.03,[.12,.6,.08]);i.rotation.z=-s*.22}for(let i=0;i<4;i++)B(e2,0,.98-i*.02,.35-i*.32,[.18,.3,.24]);boca=[0,-.8,1.12];oy=.32}
+  if(a===6){const c=mat('#eef1f5'),e2=mat('#3f4857');add(g,new ConeGeometry(.46,1.1,24),c,0,-.24,1.14).rotation.x=Math.PI/2;B(p,0,-.02,1,[.26,.2,.5]);B(pr,0,-.16,1.68,[.15,.12,.12]);
+    for(const s of[-1,1]){B(c,s*.52,-.34,.52,[.44,.4,.42]);for(let i=0;i<3;i++){const f=add(g,new ConeGeometry(.3,.55,5),i?c:p,s*(.92-i*.1),-.12-i*.27,.12+i*.08);f.rotation.z=-s*(1.75+i*.25)}
+      const e=add(g,new ConeGeometry(.36,1.1,4),e2,s*.74,1.04,-.1);e.rotation.z=-s*.3;add(g,new ConeGeometry(.2,.7,4),mat('#d9a3a0'),s*.73,1,.08).rotation.z=-s*.3;const d=add(g,new ConeGeometry(.06,.24,10),b,s*.2,-.62,1.16);d.rotation.x=Math.PI}boca=[0,-.62,1]}
   const sob=mat(a===0||a===4?'#5a3a2a':'#2a1209');g.userData.pup=[];
   for(const s of[-1,1]){B(b,s*.35,oy,.8,[.23,.23,.18]);g.userData.pup.push(B(pr,s*.31,oy-.02,.96,[.1,.12,.06]));const q=add(g,new RoundedBoxGeometry(.52,.15,.16,3,.06),sob,s*.35,oy+.24,.95);q.rotation.z=s*.42}
   const m=new Group();m.position.set(...boca);g.add(m);add(m,bola,mat('#5a0f12'),0,0,0,[.34,.3,.16]);add(m,bola,mat('#e4576a'),0,-.14,.06,[.2,.1,.12]);add(m,new BoxGeometry(.4,.08,.06),b,0,.17,.12);g.userData.boca=m;
