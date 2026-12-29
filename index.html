@@ -98,7 +98,7 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 .seat .nm span{display:inline-flex;gap:6px}.seat .nm em{font-style:normal;overflow:hidden;text-overflow:ellipsis}
 .clk{font-weight:800;font-variant-numeric:tabular-nums;flex:none;background:#fff;color:var(--ink);border-radius:7px;padding:0 6px;margin-block:1px}.clk.fim{background:#e2281a;color:#fff}.seat .clk{background:#2b120c;color:#fff}.seat .clk.fim{background:#e2281a}#tip .clk{margin-left:8px}
 .seat.off .av{filter:grayscale(1)}
-/* mais de 3 vitórias seguidas: fogo em volta da foto (a roda da foto tem 43 de raio, o miolo do fogo fica escondido atrás) */
+/* 2 partidas ganhas seguidas ou mais: fogo em volta da foto (a roda da foto tem 43 de raio, o miolo do fogo fica escondido atrás) */
 .fogo{position:absolute;pointer-events:none;overflow:visible}.seat .fogo{width:184px;height:184px;left:-92px;top:-101px;transform-origin:50% 55%}.seat.turn .fogo{scale:1.2}.seat.off .fogo{display:none}
 .fogo path{transform-origin:0 0;animation:lingua .7s infinite alternate ease-in-out}@keyframes lingua{from{transform:scale(.78) rotate(-7deg)}to{transform:scale(1.12) rotate(7deg)}}
 .fagulha{opacity:0;animation:fagulha 1.8s infinite linear}@keyframes fagulha{0%{opacity:0;transform:none}25%{opacity:1}100%{opacity:0;transform:translate(8px,-58px)}}
@@ -301,9 +301,9 @@ function swap(g){
 }
 /* revanche: um de cada dupla aceita. Dupla só de robô (ou de quem caiu) não precisa aceitar */
 const temGente=(g,t)=>teamSeats(g,t).some(s=>!isBot(g,s));
-/* acabou a partida: seg = vitórias seguidas. Passou de 3, a dupla pega fogo */
+/* acabou a partida: seg = partidas ganhas seguidas. Da 2ª em diante, a dupla pega fogo */
 function venceu(g,t){const n=g.seg?.[t]||0;g.wins[t]++;g.seg=[0,0];g.seg[t]=n+1;g.res={t};g.phase='match'}
-const emBrasa=(g,t)=>(g.seg?.[t]||0)>3;
+const emBrasa=(g,t)=>(g.seg?.[t]||0)>=2;
 const revOk=g=>[0,1].every(t=>g.rev?.[t]||!temGente(g,t));
 function start(g){g.pl.forEach(p=>p.vaga=p.passou=0);g.rev=[0,0];g.score=[0,0];g.first=g.first<0?dado(g.n):g.first;deal(g)}
 function endHand(g,t,pts,why){
@@ -1656,7 +1656,7 @@ function drawModal(){
     const prox=!T?'':T.t==='vai'?`<div class="prox"><span class="fs">${ns.map(p=>face(p.av)).join('')}</span><p><b>${nomes(ns)}</b> ${ns.length>1?'entram':'entra'} no lugar de ${nomes(pe)}</p><b class="tro"></b></div>`
      :`<div class="prox"><p>${eu&&!eu.par?(eu.vaga?'Beleza, você entra na próxima!':eu.passou?'Você vai continuar assistindo.':'Quer jogar a próxima? Escolhe um lugar.'):'Quem tá assistindo pode entrar no lugar de quem perdeu.'}</p><b class="tro"></b></div>`;
     const lv=V.n===4&&(T?T.t==='avulso':eu&&!eu.par)?vagas(teamSeats(V,1-t),eu):'',junto=lv&&T&&eu&&!eu.par&&V.pl.filter(p=>!p.par).length>1?`<div class="box"><p>Pra entrar junto com alguém, fecha dupla:</p>${plLista()}</div>`:'';
-    const h=`<div class="over"><div class="win ${junto?'comp':''}"><div class="avs2 ${fg?'brasa':''}">${teamSeats(V,t).map(s=>`<span class="foto">${fg?FOGO:''}${face(V.seats[s].av)}</span>`).join('')}</div><h2>${nomes(teamSeats(V,t).map(s=>V.seats[s]))}<br>${V.n===4?'ganharam!':'ganhou!'}</h2><p class="big">${V.score[t]} a ${V.score[1-t]}</p>${fg?`<p class="sq">${V.seg[t]} vitórias seguidas, tá pegando fogo!</p>`:''}${prox}${lv}${junto}${T?(V.manda?`<button class="btn" data-r="start">${T.t==='vai'||V.pl.some(p=>p.vaga&&!p.par)?'Começar agora':'Seguir sem trocar'}</button>`:''):revanche()}${V.manda?'<button class="btn wht" data-r="lobby">Trocar as cadeiras</button>':''}</div></div>`;
+    const h=`<div class="over"><div class="win ${junto?'comp':''}"><div class="avs2 ${fg?'brasa':''}">${teamSeats(V,t).map(s=>`<span class="foto">${fg?FOGO:''}${face(V.seats[s].av)}</span>`).join('')}</div><h2>${nomes(teamSeats(V,t).map(s=>V.seats[s]))}<br>${V.n===4?'ganharam!':'ganhou!'}</h2><p class="big">${V.score[t]} a ${V.score[1-t]}</p>${fg?`<p class="sq">${V.seg[t]} partidas seguidas, tá pegando fogo!</p>`:''}${prox}${lv}${junto}${T?(V.manda?`<button class="btn" data-r="start">${T.t==='vai'||V.pl.some(p=>p.vaga&&!p.par)?'Começar agora':'Seguir sem trocar'}</button>`:''):revanche()}${V.manda?'<button class="btn wht" data-r="lobby">Trocar as cadeiras</button>':''}</div></div>`;
     if(h!==matchSig){matchSig=h;el.innerHTML=h;el.onclick=e=>{if(plClique(e))return;const d=e.target.closest('[data-r]')?.dataset;if(d)send(d.r==='rev'?{t:'rev',s:+d.s}:{t:d.r})}}
     const rk=(V.rev||[]).join();if(matchShown&&rk!==revK&&V.rev?.some(Boolean))S.turn();revK=rk;
     if(!matchShown){matchShown=1;ok?S.win():S.bad();if(ok)confetti()}return}
