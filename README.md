@@ -4,6 +4,8 @@ Truco mineiro no navegador, pra 2 ou 4 pessoas, com robôs nas cadeiras vazias. 
 
 **Jogar:** https://igorms27.github.io/truco-mineiro/
 
+> © 2026 Igor (Igorms27). Todos os direitos reservados. Pode jogar e compartilhar o link; copiar, modificar ou publicar em outro lugar, só com autorização. Veja [LICENSE.txt](LICENSE.txt).
+
 1. Põe o nome e clica em **Criar mesa pra galera**.
 2. Clica em **Copiar link** e manda pros amigos.
 3. Cada um escolhe a cadeira. Quem senta de frente é parceiro.
@@ -44,4 +46,4 @@ Sons de carta e de batida: [Kenney](https://kenney.nl), licença CC0. Passarinho
 
 ## Direitos autorais
 
-© 2026 Igor (Igorms27). Todos os direitos reservados. Pode jogar e compartilhar o link. Copiar, modificar ou publicar em outro lugar, só com autorização. Os detalhes e as partes de outras pessoas estão em `LICENSE.txt`.
+O jogo é de Igor (Igorms27). As partes feitas por outras pessoas (PeerJS, three.js, sons e fontes) seguem as próprias licenças, listadas em [LICENSE.txt](LICENSE.txt).

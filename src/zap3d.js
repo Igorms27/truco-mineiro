@@ -1,3 +1,4 @@
+/* Truco mineiro. © 2026 Igor (Igorms27). Todos os direitos reservados. Veja LICENSE.txt */
 /* Cena 3D do zap. Gera o zap3d.js: npm i three esbuild && npx esbuild src/zap3d.js --bundle --minify --format=iife --global-name=Zap3D --outfile=zap3d.js
    Tudo é função do tempo (pose(t)), então dá pra parar em qualquer instante. */
 import {WebGLRenderer,Scene,PerspectiveCamera,Group,Mesh,InstancedMesh,Points,Sprite,SpriteMaterial,PointsMaterial,MeshStandardMaterial,MeshBasicMaterial,SphereGeometry,CylinderGeometry,ConeGeometry,CapsuleGeometry,BoxGeometry,PlaneGeometry,RingGeometry,TorusGeometry,IcosahedronGeometry,BufferGeometry,BufferAttribute,CanvasTexture,SRGBColorSpace,Vector3,Quaternion,Matrix4,Euler,Color,Fog,HemisphereLight,DirectionalLight,SpotLight,PointLight,PCFShadowMap,AdditiveBlending,DoubleSide,RepeatWrapping} from 'three';
