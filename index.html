@@ -39,7 +39,8 @@ button{cursor:pointer;border:0;min-height:44px}
 input{width:100%;height:50px;border:3px solid var(--ink);border-radius:14px;background:#fff;padding:0 14px;font-weight:700;font-size:18px;user-select:text;-webkit-user-select:text}
 
 /* entrada */
-#home{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;align-content:center;gap:24px;padding:20px 16px;z-index:30}
+#home{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;align-content:safe center;gap:24px;padding:20px 16px;z-index:30}
+@media(max-width:739px){#home{padding-top:84px}} /* tela estreita: a placa começa embaixo dos botões do topo */
 #bSobre{background:#2b120cd9;color:#fff6dc;border-radius:12px;padding:5px 14px;min-height:36px;font-weight:700;font-size:14px;line-height:1.25}#bSobre:hover{background:#2b120c;text-decoration:underline}
 .sign{width:min(460px,100%);background:var(--yel);border-radius:26px;padding:10px;box-shadow:0 14px 0 #0004,0 0 0 4px var(--ink)}
 .sign>div{border:4px solid var(--red);border-radius:18px;padding:18px 16px;display:grid;gap:14px}
@@ -69,10 +70,15 @@ label{font-weight:700;display:grid;gap:4px}
 #val{background:var(--cream);border-radius:14px;padding:4px 10px;text-align:center;display:grid;align-content:center;font-weight:700;font-size:13px;line-height:1.1;box-shadow:0 3px 0 #0005}
 #val b{font:400 24px/1 Chango,sans-serif;color:var(--red)}
 .dots{display:flex;gap:4px;justify-content:center;margin-top:3px}.dots i{width:10px;height:10px;border-radius:50%;background:#d9c79a}
-#bSom{position:fixed;top:16px;right:16px;z-index:5;width:52px;height:52px;border-radius:16px;background:var(--cream);padding:0;box-shadow:0 3px 0 #0005;display:grid;place-items:center}
+#bRegras{position:absolute;top:16px;left:16px;z-index:5;height:52px;border-radius:16px;background:var(--cream);padding:0 16px 0 12px;box-shadow:0 3px 0 #0005;display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px}
+#bSom{position:absolute;top:16px;right:16px;z-index:5;width:52px;height:52px;border-radius:16px;background:var(--cream);padding:0;box-shadow:0 3px 0 #0005;display:grid;place-items:center}
 #menu{width:44px;border-radius:14px;background:var(--cream);font-weight:800;padding:0;box-shadow:0 3px 0 #0005;display:grid;place-items:center}
 #table{position:absolute;filter:none}
 #table svg{width:100%;height:100%;display:block;overflow:visible}
+/* feijões do placar em cima da mesa: --u é uma unidade do desenho da mesa (400 de altura) */
+#feijao{position:absolute;z-index:4;pointer-events:none}
+.pano{position:absolute;width:calc(104*var(--u));height:calc(84*var(--u));border-radius:calc(18*var(--u));background:var(--c);opacity:.9;box-shadow:inset 0 0 0 calc(3*var(--u)) #fff3cf,0 calc(3*var(--u)) 0 #0003}
+.fj{position:absolute;width:calc(21*var(--u));height:calc(15*var(--u));filter:drop-shadow(0 calc(2*var(--u)) 0 #0006)}.fj svg{width:100%;height:100%;display:block;overflow:visible}
 .seat{position:absolute;width:0;height:0;z-index:5;transform:scale(var(--k,1))}
 .wide #lob{left:auto;right:max(24px,calc(50% - 540px));translate:0 50%;bottom:50%;width:340px;padding:22px}.wide #hud{inset:18px auto auto 18px;flex-direction:column;width:min(220px,20vw)}.wide #hud .sc{flex:none;padding:10px 14px}.wide #hud .sc b{font-size:34px}.wide #val{order:3;padding:10px;font-size:16px}.wide #val b{font-size:34px}.wide #menu{position:fixed;right:18px;top:18px}
 .wide .panel:not(#lob){left:auto;right:18px;translate:0;width:min(330px,27vw)}.wide .panel:not(#lob) .row{flex-wrap:wrap}.wide .panel:not(#lob) .row .btn{flex:1 1 100%}
@@ -161,7 +167,18 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 .vols{background:#fff;border-radius:16px;padding:12px 14px 14px;display:grid;gap:4px}.vols label{display:flex;justify-content:space-between;font-weight:800;font-size:17px}.vols output{font-variant-numeric:tabular-nums;color:var(--red)}
 .vols input{-webkit-appearance:none;appearance:none;width:100%;height:36px;margin:0;background:none;cursor:pointer;border:0;padding:0;box-shadow:none}.vols input::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--yel) var(--v),#d9cfb8 var(--v))}.vols input::-moz-range-track{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--yel) var(--v),#d9cfb8 var(--v))}
 .vols input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-8px;border-radius:50%;background:var(--red);border:4px solid var(--ink)}.vols input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--red);border:4px solid var(--ink)}.vols input:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:10px}
-.ord{display:flex;flex-wrap:wrap;gap:5px}.ord .card{width:46px}
+/* regras: título, abas e botão ficam parados, só o miolo rola */
+.box.regras{width:min(680px,100%);height:min(700px,calc(100vh - 32px));height:min(700px,calc(100dvh - 32px));grid-template-rows:auto auto 1fr auto;padding:16px}
+.abas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.abas button{background:#fff;border-radius:12px;font-weight:800;font-size:16px;padding:4px;box-shadow:inset 0 0 0 2px #d8c69a}.abas button[aria-selected=true]{background:var(--red);color:#fff;box-shadow:none}
+.regras h2{font-size:clamp(20px,7vw,26px)}.regras :focus-visible{outline-color:var(--ink)}
+.rcorpo{overflow:auto;overscroll-behavior:contain;display:grid;gap:10px;align-content:start;border-radius:14px}.rcorpo.mais{-webkit-mask:linear-gradient(#000 calc(100% - 44px),#0003);mask:linear-gradient(#000 calc(100% - 44px),#0003)} /* mais: ainda tem texto embaixo */
+.rg{background:#fff;border-radius:14px;padding:12px 14px;display:grid;gap:8px}.rg h3{margin:0;font-weight:800;font-size:18px;line-height:1.2;color:var(--red)}.rg p{line-height:1.4}
+.rg .cs{display:grid;grid-template-columns:repeat(var(--q),minmax(0,1fr));gap:8px;justify-items:center}.rg .cs>span{display:grid;justify-items:center;align-content:start;gap:4px;width:100%;font-weight:800;font-size:clamp(12px,3.7vw,14px);line-height:1.15;text-align:center}.rg .card{width:min(100%,var(--w,84px))}
+.rg .lado{display:flex;align-items:center;gap:14px}.rg .lado .card{width:64px;flex:none}
+.vale{display:grid;gap:6px}.vale div{display:grid;grid-template-columns:1.2fr 1fr 1.3fr;align-items:center;gap:8px;background:var(--cream);border-radius:10px;padding:6px 12px;font-weight:700}.vale .cab{background:none;padding-block:0;font-size:14px;line-height:1.15}.vale b{font:400 20px/1.2 Chango,sans-serif;color:var(--red)}
+.rg ol{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:p}.rg li{counter-increment:p;display:grid;grid-template-columns:30px 1fr;gap:10px;line-height:1.35}.rg li::before{content:counter(p);width:30px;height:30px;border-radius:50%;background:var(--yel);display:grid;place-items:center;font-weight:800}
+@media(min-width:700px){.abas{grid-template-columns:repeat(6,1fr)}.box.regras{padding:20px}}
+@media(max-height:460px){.box.regras{gap:8px;padding:10px 14px;height:calc(100vh - 16px);height:calc(100dvh - 16px);margin-block:-8px}.regras h2{display:none}.abas{grid-template-columns:repeat(6,1fr)}.abas button{font-size:14px;min-height:38px}}
 #lob{bottom:12px}
 #lob .code{font:400 34px/1 Chango,sans-serif;color:var(--red);letter-spacing:.08em;user-select:text;-webkit-user-select:text}
 .win{color:#fff;text-align:center;display:grid;gap:18px;justify-items:center}
@@ -187,7 +204,7 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 .qb{display:flex;align-items:center;gap:7px;margin:2px 0}.cabo{flex:1;height:12px;border-radius:6px;background:#2f6db3;overflow:hidden;box-shadow:0 0 0 2px var(--ink)}.cabo i{display:block;height:100%;width:50%;background:#e2382a;border-right:3px solid #fff;transition:width .12s linear}
 .gl{display:flex;align-items:center;gap:6px}.gl small{flex:1}.gl b{font:400 18px/1 Chango,sans-serif;color:var(--red)}
 #folia .panel{z-index:21;bottom:8px;padding:10px 12px 12px;gap:9px}.wide #folia .panel{bottom:18px}
-.abas{display:flex;gap:5px}.abas button{flex:1;min-height:38px;padding:0 4px;border-radius:11px;background:#e9dcb8;font-weight:800;font-size:15px}.abas button[aria-selected=true]{background:var(--ink);color:#fff}.abas button:last-child{flex:0 0 38px}
+.fabas{display:flex;gap:5px}.fabas button{flex:1;min-height:38px;padding:0 4px;border-radius:11px;background:#e9dcb8;font-weight:800;font-size:15px}.fabas button[aria-selected=true]{background:var(--ink);color:#fff}.fabas button:last-child{flex:0 0 38px}
 .palp{display:grid;grid-template-columns:1fr 1fr;gap:9px}.palp .btn{background:var(--c);color:#fff;--s:#0006;display:grid;justify-items:center;gap:3px;padding:8px 6px;line-height:1.15}.palp b{font-size:19px}.palp small{font-size:13px;overflow-wrap:anywhere}.palp em{font-style:normal;font-size:13px;opacity:.85;line-height:24px}.palp .fs svg{width:24px;height:24px}.palp .meu{outline:4px solid var(--yel);outline-offset:1px;opacity:1!important}
 .folia .pls{max-height:min(168px,24vh)}.folia .pl{padding:4px 10px}.folia .pl .n{flex:none;font:400 18px/1 Chango,sans-serif;color:var(--red)}.folia .pl .btn{min-height:36px;padding:2px 12px}
 .ringue{display:grid;grid-template-columns:54px 1fr 54px;align-items:center;gap:6px}.ringue .fs{display:grid;justify-items:center;gap:4px}.ringue .fs svg{width:44px;height:44px}.ringue .fs small{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;font-size:13px}.ringue .fs svg+svg{margin:0}.bracos{width:100%;max-height:112px;filter:drop-shadow(0 2px 0 #2b120c55)}
@@ -202,19 +219,19 @@ button.btn:not(:disabled):hover{translate:0 -3px;box-shadow:0 7px 0 var(--s),0 1
 button.btn:not(:disabled):hover::after{content:'';position:absolute;inset:-7px -2px -6px}
 button.btn.wht:not(:disabled):hover{background:#ffe08a;filter:none}
 button.btn:not(:disabled):active{translate:0;box-shadow:0 1px 0 var(--s)}
-.sit,.avs button,#menu,#bSom,#plat{transition:scale .12s,background .12s,opacity .12s,transform .15s,box-shadow .15s}
+.sit,.avs button,#menu,#bSom,#bRegras,#plat{transition:scale .12s,background .12s,opacity .12s,transform .15s,box-shadow .15s}
 .sit:hover{scale:1.1;background:#ffe08a;animation-play-state:paused}#rev .btn:hover{animation-play-state:paused}
 .avs button:not(:disabled):hover{opacity:1;scale:1.12}
-#menu:hover,#bSom:hover,#plat:hover{scale:1.08;background:var(--yel)}#menu:active,#bSom:active,#plat:active{scale:.96}
+#menu:hover,#bSom:hover,#bRegras:hover,#plat:hover{scale:1.08;background:var(--yel)}#menu:active,#bSom:active,#bRegras:active,#plat:active{scale:.96}
 .vols input::-webkit-slider-thumb{transition:scale .12s}.vols input:hover::-webkit-slider-thumb{scale:1.15}
 }
-@media(prefers-reduced-motion:reduce){button.btn:not(:disabled):hover,.sit:hover,.avs button:not(:disabled):hover,#menu:hover,#bSom:hover,#plat:hover{translate:none;scale:none}}
+@media(prefers-reduced-motion:reduce){button.btn:not(:disabled):hover,.sit:hover,.avs button:not(:disabled):hover,#menu:hover,#bSom:hover,#bRegras:hover,#plat:hover{translate:none;scale:none}}
 </style>
 </head>
 <body>
 <svg id="floor" preserveAspectRatio="xMidYMid slice" viewBox="0 0 900 900" aria-hidden="true"></svg><div id="shade"></div>
 
-<main id="home"><button id="bSom" aria-label="Som e música"><svg width="26" height="24" viewBox="0 0 26 24"><path d="M2 8.5v7h5l7 5.5V3L7 8.5z" fill="#2b120c"/><path d="M18 8q3 4 0 8M21.500 4.500q6 7.500 0 15" fill="none" stroke="#2b120c" stroke-width="2.600" stroke-linecap="round"/></svg></button><div class="sign"><div>
+<main id="home"><button id="bRegras"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="5" width="12" height="17" rx="2.500" fill="#fff" stroke="#2b120c" stroke-width="2" transform="rotate(-12 9 13)"/><rect x="11" y="4" width="12" height="17" rx="2.500" fill="#fff" stroke="#2b120c" stroke-width="2" transform="rotate(10 17 12)"/><path d="M17 8.500l3 4-3 4-3-4z" fill="#a93226" transform="rotate(10 17 12)"/></svg>Regras</button><button id="bSom" aria-label="Som e música"><svg width="26" height="24" viewBox="0 0 26 24"><path d="M2 8.5v7h5l7 5.5V3L7 8.5z" fill="#2b120c"/><path d="M18 8q3 4 0 8M21.500 4.500q6 7.500 0 15" fill="none" stroke="#2b120c" stroke-width="2.600" stroke-linecap="round"/></svg></button><div class="sign"><div>
   <div class="fan" id="fan" aria-hidden="true"></div>
   <h1>Truco<small>mineiro, uai</small></h1>
   <label for="name">Seu nome<input id="name" maxlength="12" autocomplete="off" placeholder="Zé do Zap"></label>
@@ -227,7 +244,7 @@ button.btn:not(:disabled):active{translate:0;box-shadow:0 1px 0 var(--s)}
 </div></div><button id="bSobre">© 2026 Igor (Igorms27). Todos os direitos reservados.</button></main>
 
 <main id="game" hidden><div id="shake">
-  <div id="table"></div><div id="seats"></div><div id="played"></div>
+  <div id="table"></div><div id="feijao" aria-hidden="true"></div><div id="seats"></div><div id="played"></div>
   <div id="tip"><span></span></div><div id="hand"></div>
   <div id="bubs"></div><div id="voo" aria-hidden="true"></div>
 </div>
@@ -358,12 +375,14 @@ function tenReply(g,s,y){
 }
 /* plateia: quem assiste. par = dupla fechada, quer = quem a pessoa chamou, d = ordem em que a dupla fechou */
 const MAXPL=12;
-const assiste=(g,p)=>{if(g.pl.length<MAXPL)g.pl.push({k:++g.pk,id:p.id,name:p.name,av:p.av,par:0,quer:0,d:0,pal:0,pt:0,rec:0,off:p.off?1:0})};
+/* mem: pontos de quem saiu da plateia (foi jogar ou caiu). Voltou, pega de novo */
+const assiste=(g,p)=>{if(g.pl.length>=MAXPL)return;const l=g.mem||=[],i=l.findIndex(m=>m.id===p.id&&mesmoNome(m.name,p.name)),m=i<0?{}:l.splice(i,1)[0];
+  g.pl.push({k:++g.pk,id:p.id,name:p.name,av:p.av,par:0,quer:0,d:0,pal:0,pt:m.pt||0,rec:m.rec||0,off:p.off?1:0})};
 /* palpite: quem assiste aposta em quem leva a mão (pal = dupla+1), até acabar a primeira rodada. pt = pontos da farra, rec = recorde da galinha */
 const palpita=g=>!g.tricks.length&&['deal','real','show','ten','play','reply'].includes(g.phase);
 const na=(g,k)=>g.pl.find(p=>p.k===k);
 function solta(g,p){const o=p.par&&na(g,p.par);if(o)o.par=o.d=0;p.par=p.d=0}
-function tira(g,p){solta(g,p);g.pl=g.pl.filter(q=>q!==p);g.pl.forEach(q=>{if(q.quer===p.k)q.quer=0})}
+function tira(g,p){solta(g,p);if(p.pt||p.rec){(g.mem||=[]).push({id:p.id,name:p.name,pt:p.pt||0,rec:p.rec||0});if(g.mem.length>30)g.mem.shift()}g.pl=g.pl.filter(q=>q!==p);g.pl.forEach(q=>{if(q.quer===p.k)q.quer=0})}
 const livres=g=>g.pl.filter(p=>!p.off&&!p.par);
 function fecha(g,a,b){a.par=b.k;b.par=a.k;a.vaga=b.vaga=a.passou=b.passou=0;a.d=b.d=++g.pk;g.pl.forEach(q=>{if([a.k,b.k].includes(q.quer))q.quer=0});a.quer=b.quer=0}
 function chama(g,a,b){
@@ -516,6 +535,7 @@ function resumo(g,dono,f){
   if(z.phase==='match')z.res={t:x.res.t};
   z.seats=x.seats.map(p=>p&&(p.bot?{name:p.name,av:p.av,bot:1}:{name:p.name,av:p.av,extra:p.extra?1:0,id:f(p.id),off:off(p)}));
   z.pl=x.pl.map(p=>({k:p.k,name:p.name,av:p.av,par:p.par,quer:p.quer,d:p.d,pt:p.pt||0,rec:p.rec||0,id:f(p.id),off:off(p)}));z.foi=f(dono);
+  z.mem=(x.mem||[]).map(m=>({...m,id:f(m.id)}));
   return z;
 }
 /* nome não repete na mesa, nem mudando maiúscula, acento ou espaço */
@@ -692,8 +712,8 @@ const TABLE=w=>`<svg viewBox="0 0 ${w} 400" aria-hidden="true"><defs><linearGrad
 <rect x="6" y="20" width="${w}" height="396" rx="40" fill="#2a070366"/><rect width="${w}" height="400" rx="38" fill="#c98600"/><rect width="${w}" height="393" rx="38" fill="#fff3cf"/><rect x="9" y="9" width="${w-18}" height="375" rx="31" fill="url(#tg)"/>
 <path d="M9 150 150 9h70L9 220zM9 250 250 9h22L9 272z" fill="#fff" opacity=".16"/>
 <g opacity=".9" transform="translate(${w/2-200})"><ellipse cx="200" cy="196" rx="118" ry="76" fill="#d5301f"/><ellipse cx="200" cy="196" rx="109" ry="67" fill="none" stroke="#fff3cf" stroke-width="4"/><text x="200" y="207" text-anchor="middle" font-family="Chango,sans-serif" font-size="46" fill="#fff3cf">Truco</text><text x="200" y="232" text-anchor="middle" font-family="'Baloo 2',sans-serif" font-weight="800" font-size="18" fill="#ffd543">bem gelado, uai</text></g>
-<g><ellipse cx="69" cy="80" rx="31" ry="27" fill="#0002"/><circle cx="64" cy="70" r="28" fill="url(#bt)"/><circle cx="64" cy="70" r="19" fill="#6d380b"/><circle cx="64" cy="70" r="12" fill="#e8c65a"/><circle cx="64" cy="70" r="7" fill="#b88c22"/><path d="M44 58a24 24 0 0 1 14-11" stroke="#fff9" stroke-width="4" fill="none" stroke-linecap="round"/></g>
-<g transform="translate(${w-400})"><ellipse cx="341" cy="85" rx="24" ry="21" fill="#0002"/><circle cx="337" cy="77" r="22" fill="#fff" opacity=".75"/><circle cx="337" cy="77" r="18" fill="#f2a516"/><circle cx="332" cy="73" r="9" fill="#fffbe8"/><circle cx="343" cy="80" r="8" fill="#fffbe8"/><circle cx="335" cy="84" r="6" fill="#fffbe8"/></g>
+<g transform="translate(${w-130})"><ellipse cx="69" cy="80" rx="31" ry="27" fill="#0002"/><circle cx="64" cy="70" r="28" fill="url(#bt)"/><circle cx="64" cy="70" r="19" fill="#6d380b"/><circle cx="64" cy="70" r="12" fill="#e8c65a"/><circle cx="64" cy="70" r="7" fill="#b88c22"/><path d="M44 58a24 24 0 0 1 14-11" stroke="#fff9" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+<g transform="translate(${w-452} 36)"><ellipse cx="341" cy="85" rx="24" ry="21" fill="#0002"/><circle cx="337" cy="77" r="22" fill="#fff" opacity=".75"/><circle cx="337" cy="77" r="18" fill="#f2a516"/><circle cx="332" cy="73" r="9" fill="#fffbe8"/><circle cx="343" cy="80" r="8" fill="#fffbe8"/><circle cx="335" cy="84" r="6" fill="#fffbe8"/></g>
 <g transform="translate(${w-400})"><ellipse cx="342" cy="336" rx="34" ry="29" fill="#0002"/><circle cx="337" cy="328" r="31" fill="#fff"/><circle cx="337" cy="328" r="23" fill="#dfe6ea"/>${[[328,320,20],[343,318,80],[335,331,140],[348,332,30],[327,336,100],[340,343,60]].map(([x,y,a])=>`<g transform="rotate(${a} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="9" ry="5" fill="#c98a45"/><path d="M${x-7} ${y}h14" stroke="#8f5a22" stroke-width="1.3"/></g>`).join('')}</g></svg>`;
 </script>
 
@@ -760,6 +780,7 @@ const acorde=(fs,t,v,p=.022,d)=>fs.forEach((f,i)=>corda(f,t+i*p,v,d));
 const SOL=[196,246.9,293.7,392],RE=[146.8,220,293.7,370],DO=[130.8,196,261.6,329.6];
 const S={card(){toca('p1 p2 p3 p4',.01,1.3)},flip(){toca('d1 d2 d3',.01,.8)},junta(){toca('j1 j2',.05,.55)},
  embaralha(){toca('e1',.06,.75)},da(t,pan){toca('d1 d2 d3 d4 d5 d6',t,.95,{pan})},
+ feijao(t,pan){toca('p1 p2 p3 p4',t,.5,{tom:2.1,pan})},
  slam(){toca('p1 p3',.01,1.3);toca('m1',.01,2,{tom:.75});toca('m2',.02,2.4,{tom:.7})},
  call(){acorde(RE,0,.34);acorde(RE,.17,.3);acorde(SOL,.34,.42,.022,1.5);S.slam()},good(){acorde(SOL,0,.3,.07)},bad(){[293.7,246.9,196].forEach((f,i)=>corda(f,i*.15,.36))},
  /* cena do zap: o ar subindo, a pancada com grave, madeira estourando e os cacos caindo */
@@ -843,13 +864,13 @@ async function hostNet(c,pronto){
   p.on('connection',k=>{
     k.on('data',m=>{if(!m||typeof m!=='object')return;const o=cs.get(k)||{};o.t=Date.now();cs.set(k,o);
       if(m.cid!==undefined){if(!CID.test(m.cid)||m.cid===cid||o.cid&&o.cid!==m.cid)return drop(k); // ninguém entra como o dono nem troca de identidade
-        o.cid=m.cid;const segue=()=>{if(dead||cs.get(k)!==o)return;o.ok=1;if(online(m.cid,true))changed();else k.send({v:viewFor(G,m.cid)});copia()},todos=()=>[...G.seats,...G.pl].filter(p=>p?.id);
+        o.cid=m.cid;const segue=()=>{if(dead||cs.get(k)!==o)return;o.ok=1;if(online(m.cid,true))changed();else k.send({v:viewFor(G,m.cid)});copia()},todos=()=>[...G.seats,...G.pl,...(G.mem||[])].filter(p=>p?.id);
         if(todos().some(p=>p.id[0]==='h'))marca(m.cid).then(h=>{if(dead)return;todos().forEach(p=>{if(p.id===h)p.id=m.cid});segue()});else segue()} // mesa herdada: reconhece quem voltou
       else if(m.ping)k.send({pong:eu});
       else if(m.a&&o.ok)got(o.cid,m.a)});
     k.on('close',()=>drop(k))})};
   const drop=k=>{const o=cs.get(k);cs.delete(k);try{k.close()}catch{}if(o?.cid&&![...cs.values()].some(x=>x.cid===o.cid)&&online(o.cid,false))changed()};
-  const copia=async()=>{try{await Promise.all([cid,...[...G.seats,...G.pl].filter(p=>p?.id).map(p=>p.id)].map(marca));if(dead||!G)return;
+  const copia=async()=>{try{await Promise.all([cid,...[...G.seats,...G.pl,...(G.mem||[])].filter(p=>p?.id).map(p=>p.id)].map(marca));if(dead||!G)return;
     const f=id=>id[0]==='h'?id:marcas[id],on=new Set([...cs.values()].filter(o=>o.ok).map(o=>f(o.cid))),g=resumo(G,cid,f),b={g,ord:[...new Set([...g.seats,...g.pl].filter(p=>p?.id&&on.has(p.id)).map(p=>p.id))]},t=JSON.stringify(b);
     for(const[k,o]of cs)if(o.ok&&k.open&&o.b!==t){o.b=t;k.send({copia:b})}}catch{}};
   liga(peer);if(peer.destroyed)volta();
@@ -995,7 +1016,7 @@ function draw(full){
   document.body.classList.toggle('iron',!!V.iron&&V.phase!=='match');
   const nh=!P||P.hid!==V.hid;if(nh){cover=false;espia=null}
   if(!canCover(V))cover=false;
-  drawHud();drawSeats();drawPiles(full||turned);drawPlays(full||turned);const novas=P?.phase==='show'&&V.phase!=='show'&&P.shown?.s===cur;if(V.phase==='show'&&P?.phase!=='show')S.win();
+  drawHud();drawFeijao(full);drawSeats();drawPiles(full||turned);drawPlays(full||turned);const novas=P?.phase==='show'&&V.phase!=='show'&&P.shown?.s===cur;if(V.phase==='show'&&P?.phase!=='show')S.win();
   drawHand(nh&&V.phase==='deal'||novas);drawActs();drawPanel();drawFolia();drawModal();events();relogio();
   if(V.phase==='play'&&nd.includes(V.turn)&&(P?.turn!==V.turn||P?.phase!=='play'))S.turn();
   if(V.prop&&respondem(V).includes(cur)&&P?.prop?.s!==V.prop.s)S.turn(); // o parceiro falou, falta você
@@ -1179,7 +1200,7 @@ function drawFolia(){
   let h='';
   if(aba){
     const Q=(t,c,q,o='')=>`<button class="btn ${c}" data-q="${q}" ${o}>${t}</button>`,lin=(p,x)=>`<div class="pl"><span class="fs">${face(p.av)}</span><b>${esc(p.name)}${p.meu?' (você)':''}</b>${x}</div>`;
-    h=`<div class="panel folia"><div class="abas" role="tablist">${[['p','Palpite'],['b','Braço'],['g','Galinha']].map(([k,t])=>`<button role="tab" aria-selected="${aba===k}" data-q="aba.${k}">${t}</button>`).join('')}<button data-q="fecha" aria-label="Fechar">✕</button></div>`;
+    h=`<div class="panel folia"><div class="fabas" role="tablist">${[['p','Palpite'],['b','Braço'],['g','Galinha']].map(([k,t])=>`<button role="tab" aria-selected="${aba===k}" data-q="aba.${k}">${t}</button>`).join('')}<button data-q="fecha" aria-label="Fechar">✕</button></div>`;
     if(aba==='p'){
       const ab=palpita(V),nm=t=>teamSeats(V,t).map(s=>esc(V.seats[s]?.name||'')).join(' e '),r=V.phase==='hand'&&V.res,rk=V.pl.filter(p=>p.pt).sort((a,b)=>b.pt-a.pt).slice(0,3);
       h+=`<p>${r&&eu.pal?r.t<0?'Empatou, ninguém leva ponto.':r.t===eu.pal-1?`Acertou! +${r.pts}`:'Errou essa!':ab?'Quem leva essa mão?':'Palpite fechado, espera a próxima mão.'}</p><div class="palp">${[0,1].map(t=>{const g=V.pl.filter(p=>p.pal===t+1);return`<button class="btn ${eu.pal===t+1?'meu':''}" style="--c:var(--t${t})" data-q="pal.${t}" aria-pressed="${eu.pal===t+1}" ${ab?'':'disabled'}><b>${COR[t]}</b><small>${nm(t)}</small><span class="fs">${g.slice(0,5).map(p=>face(p.av)).join('')||'<em>ninguém ainda</em>'}</span></button>`}).join('')}</div>`
@@ -1267,6 +1288,35 @@ function respostas(bs){
   return(dupla?`<div class="votos">${quem(cur,'Você')}${quem(pt,nm)}</div>`:'')+(frase?`<p class="${p?'prop':''}">${frase}</p>`:'')
    +(eu?`<div class="ops">${bs.map(([k,x,c,t,sub,a])=>{const dele=p?.r===x;return`<button class="btn ${c} ${dele?'dele':''}" data-p="${k}">${dele?`<em>igual ${nm}</em>`:''}<b>${t}${a?`<kbd>${a}</kbd>`:''}</b><small>${sub}</small></button>`}).join('')}</div>`:'')
    +(eu&&p?`<p class="dica">Escolheu igual, tá fechado. Diferente, ${nm} escolhe de novo.</p>`:'');
+}
+/* placar de feijão na mesa: os dois na esquerda, o nosso embaixo e o deles em cima. Ponto novo sai do pratinho */
+const FEIJAO='<svg viewBox="0 0 21 15"><path d="M5.500 1.200C8 0 9 2.300 11 2.200 13.500 2 15 0 18 2c3.500 2.600 3 8.500-1 11-4 2.400-10 2.200-13.500 0C-.8 10-.5 3.500 5.500 1.200z" fill="#f0cf98" stroke="#7a4317" stroke-width="1.400"/><path d="M4.500 10.500q3 2 7 1.700M14 5.500q2.500.8 3 3M5 5.200q1.800-1 3.500 0" fill="none" stroke="#a9652c" stroke-width="1.500" stroke-linecap="round"/></svg>';
+const feijoes=[[],[]];let feijaoK='';
+function drawFeijao(full){
+  const el=$('feijao'),on=V.phase!=='lobby',my=team(base()),u=L.T/400,w=L.TW/u,k=on?my+'':'';
+  if(full||k!==feijaoK){
+    /* mudou o tamanho ou quem tá olhando: refaz tudo no lugar, e só o ponto novo é que anda */
+    el.style.cssText=`left:${L.cx-L.TW/2}px;top:${L.cy-L.T/2}px;--u:${u}px`;
+    el.innerHTML=on?[0,1].map(t=>`<i class="pano" style="--c:var(--t${t});left:${16*u}px;top:${(t===my?292:16)*u}px"></i>`).join(''):'';
+    for(const t of[0,1]){const n=feijoes[t].length;feijoes[t]=[];if(on)for(let i=0;i<Math.min(n,V.score[t]);i++)poe(t,i)}
+    feijaoK=k;
+  }
+  if(!on)return;
+  function poe(t,i){ // 3 fileiras de 4, meio tortas, sempre do mesmo jeito em todos os aparelhos
+    const j=n=>((i*37+t*53+n*29)%17)/16-.5,x=34+(i%4)*22.7+j(1)*5,y=(t===my?292:16)+18+(i/4|0)*24+j(2)*5,e=document.createElement('i');
+    e.className='fj';e.innerHTML=FEIJAO;e.style.cssText=`left:${(x-10.5)*u}px;top:${(y-7.5)*u}px;transform:rotate(${j(3)*90}deg)`;el.append(e);feijoes[t].push(e);
+    return{e,x,y,rot:j(3)*90};
+  }
+  const anda=P&&P.phase!=='lobby';
+  for(const t of[0,1]){
+    while(feijoes[t].length>V.score[t]){const e=feijoes[t].pop();anim(e,[{opacity:1},{opacity:0}],{duration:250}).finished.then(()=>e.remove(),()=>e.remove())}
+    for(let k=0;feijoes[t].length<V.score[t];k++){
+      const{e,x,y,rot}=poe(t,feijoes[t].length);if(!anda)continue;
+      const dx=(w-63-x)*u,dy=(328-y)*u,d=900+k*110;
+      anim(e,[{transform:`translate(${dx}px,${dy}px) rotate(${rot-260}deg)`,opacity:0},{opacity:1,offset:.1},{transform:`translate(${dx*.45}px,${dy*.45-50*u}px) rotate(${rot-120}deg) scale(1.5)`,opacity:1,offset:.55},{transform:`rotate(${rot}deg)`,opacity:1}],{duration:520,delay:d,easing:'ease-in-out'});
+      S.feijao((d+490)/1000,-.3);
+    }
+  }
 }
 let seatK='';
 const naVez=()=>V.phase==='play'?[V.turn]:V.phase==='real'&&V.real>=0?[V.real]:respondem(V);
@@ -1407,6 +1457,7 @@ function drawActs(){
   a.innerHTML=`<button class="btn wht" data-a="say">Falar<kbd>F</kbd></button><button class="btn red truco" data-a="raise" ${cr?'':'disabled'}>${CALL[Math.min(4,V.lvl+1)]}!<kbd>T</kbd></button>${pilha(V)?`<button class="btn wht" data-a="ver" title="Só você vê a sua mão" ${V.phase==='canga'?'disabled':''}>${vendo()||V.phase==='canga'&&V.mine.length===1?'Esconder mão':'Ver mão'}<kbd>E</kbd></button>`:`<button class="btn wht ${cover?'on':''}" data-a="cov" aria-pressed="${cover}" ${canCover(V)&&V.turn===cur?'':'disabled'}>Esconder<kbd>E</kbd></button>`}`;
 }
 $('acts').onclick=e=>{if(farraClique(e))return;const a=e.target.closest('[data-a]')?.dataset.a;if(a==='pl')return plateia();if(a==='raise')send({t:'raise',s:cur});if(a==='cov'){cover=!cover;drawHand();drawActs()}if(a==='ver'){espia=!vendo();drawHand();drawActs();drawPanel()}if(a==='say'){phrases=!phrases;drawFalas()}};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&M&&!$('home').hidden)closeM()}); // na entrada, Esc fecha a janela aberta
 addEventListener('keydown',e=>{ // atalhos: 1 2 3 joga, T truco, E esconde, F fala, A aceita, C corre
   if(!V||$('game').hidden||e.target.matches('input')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   const k=e.key.toLowerCase();if(k==='escape'){if(M)closeM();else if(phrases){phrases=false;drawFalas()}else if(arma!==null){arma=null;drawActs()}else if(aba)abre(null);return}
@@ -1540,7 +1591,48 @@ $('bSom').onclick=()=>{ask('Som e música',[],barras());ligaBarras()};
 function leave(){saindo=true;if(!isHost){[...V.mine,V.espera].forEach(s=>s>=0&&net?.send({t:'up',s}));net?.send({t:'sai'})}else{LS.set('mesa',null);net?.passa?.()}clearTimeout(timer);setTimeout(()=>{net?.close();location.reload()},700);}
 function sobre(){modal(`<h2>Sobre o jogo</h2><p><b>Truco mineiro</b><br>Criado por Igor (Igorms27)</p><p>© 2026 Igor (Igorms27). Todos os direitos reservados. Pode jogar à vontade e mandar o link pros amigos. Pra copiar, modificar ou publicar o jogo em outro lugar, só com autorização.</p><p><small>Peças de outras pessoas, cada uma com a sua licença: PeerJS e three.js (MIT), sons de Kenney e OpenGameArt (CC0), letras Chango e Baloo 2 (OFL).</small></p><button class="btn wht" data-i="x">Fechar</button>`,closeM)}
 $('bSobre').onclick=sobre;
-function rules(){modal(`<h2>Regras da mesa</h2><p><b>Da mais forte pra mais fraca:</b></p><div class="ord">${['4c','7h','As','7d',MEIO,'3s','2s','Ah','Ks','Js','Qs',...(V.full?['7s','6s','5s','4s']:[])].map(c=>card(c)).join('')}</div><p>As quatro primeiras são as manilhas, sempre as mesmas. Depois vem o <b>três e meio</b>: só tem um no baralho, ganha de qualquer 3 e perde das manilhas. Nas outras o naipe não conta. ${V.full?'Baralho cheio: 41 cartas.':'Baralho vazio: sem 4, 5, 6 e 7, só ficam os que são manilha. 28 cartas.'}</p><ul><li>Melhor de três rodadas. A mão vale 1, com canga ou sem, e o jogo vai até 12.</li><li>Truco vale 3, seis vale 6, nove vale 9, doze vale 12. A dupla decide junta: os dois têm que escolher igual. Se o parceiro escolher diferente, o primeiro escolhe de novo. O outro time não vê a conversa. Quem corre entrega o valor anterior.</li><li><b>Canga:</b> empatou a primeira, todo mundo põe as duas cartas viradas na mesa, a mais forte embaixo. Quem jogou a carta que empatou revela primeiro, e segue a roda. Sai sempre a mais forte. Você continua vendo a sua mão embaixo, só na sua tela. A maior leva a mão, e cada um pode pedir truco na sua vez.</li><li>Cangou de novo, vale a carta que sobrou. Tudo empatado, ninguém marca.</li><li>Se alguém já levou a primeira e empata depois, ganha quem levou a primeira.</li><li><b>Mão decidida acaba na hora:</b> se pelas cartas que já saíram ninguém mais consegue virar, não precisa esperar o resto jogar. Exemplo: sua dupla levou a primeira e jogou o zap na segunda.</li><li>Da segunda rodada em diante dá pra esconder a carta: ela vai virada e perde de qualquer uma.</li><li><b>Plateia:</b> entrou com a mesa cheia, você assiste. Quem está na plateia se chama pra fechar dupla, e quando a partida acaba a primeira dupla entra no lugar de quem perdeu. Sem dupla fechada, cada um escolhe se entra sozinho e no lugar de qual dos dois. Quem perdeu vai pra plateia.</li><li><b>Farra da plateia:</b> quem assiste pode jogar tomate, ovo, chinelo e flor em quem tá na mesa ou na plateia, dar palpite de quem leva a mão (acertou, ganha os tentos dela, até acabar a primeira rodada), disputar queda de braço (vale 3 pontos) e pegar a galinha. Todo mundo vê, e nada disso muda a partida.</li><li><b>Revanche:</b> acabou a partida e não tem ninguém de próxima? Um de cada dupla aceita e começa outra.</li><li><b>Tempo:</b> cada um tem 1 minuto pra escolher. Se zerar, o jogo escolhe pela pessoa, sem pedir truco nem aumentar. Se só o parceiro não escolheu, vale o que o primeiro falou.</li><li><b>Família real:</b> veio só figura (rei, dama ou valete), mesmo repetida? Antes da primeira carta, dá pra mostrar pra todo mundo e trocar as três. Caiu de novo, pode trocar de novo. Na mão de onze, só a dupla que não está com 11 pode trocar. Não vale na mão de ferro.</li><li>Mão de onze: com 11 pontos, a dupla vê as cartas do parceiro, um diz se joga ou corre e o outro confirma. Jogar vale 3, correr dá 1 pros outros. Não tem truco.</li><li><b>Mão de ferro:</b> onze a onze, ninguém vê carta nenhuma, nem as próprias. Ficam todas viradas pra baixo, cada um escolhe uma na sorte e ela vira na mesa. Sem truco. Quem ganhar a mão leva o jogo, e no fim aparecem as cartas de todo mundo.</li></ul><button class="btn red" data-i="x">Entendi</button>`,closeM)}
+/* regras em abas: [nome da aba, função que devolve os blocos [título, html]] */
+const REGRAS=[
+['Cartas',()=>{
+  const leg=(c,t)=>`<span>${card(c)}${t}</span>`,resto=[['3s','3'],['2s','2'],['Ah','Ás'],['Ks','Rei'],['Js','Valete'],['Qs','Dama'],...(V?.full?[['7s','7'],['6s','6'],['5s','5'],['4s','4']]:[])];
+  return[['As manilhas ganham de todas',`<p>São sempre as mesmas. A mais forte vem primeiro.</p><div class="cs" style="--q:4">${leg('4c','1ª<br>Zap')}${leg('7h','2ª<br>Copas')}${leg('As','3ª<br>Espadilha')}${leg('7d','4ª<br>Pica-fumo')}</div>`],
+  ['Depois vem o três e meio',`<div class="lado">${card(MEIO)}<p>Só tem um no baralho. Ganha de qualquer 3 e perde das manilhas.</p></div>`],
+  ['E aí as outras, da mais forte pra mais fraca',`<div class="cs" style="--q:${V?.full?5:6};--w:64px">${resto.map(x=>leg(...x)).join('')}</div><p>Aqui o naipe não conta: duas cartas de mesmo valor empatam.</p>`],
+  !V?['O baralho','<p>O normal é o <b>baralho vazio</b>, com 28 cartas: de 4, 5, 6 e 7, só ficam os que são manilha.</p><p>Quem cria a mesa pode trocar pro <b>baralho cheio</b>, com 41 cartas. Aí 7, 6, 5 e 4 entram depois da dama, nessa ordem.</p>']:V.full?['Baralho cheio','<p>Esta mesa joga com 41 cartas.</p>']:['Baralho vazio','<p>Esta mesa joga com 28 cartas. De 4, 5, 6 e 7, só ficam os que são manilha.</p>']]}],
+['Rodadas',()=>[
+  ['Como se ganha','<p>Cada um recebe 3 cartas. Quem ganha <b>duas das três rodadas</b> leva a mão.</p><p>A mão vale <b>1 ponto</b>. Ganha o jogo quem chegar a <b>12</b>.</p>'],
+  ['Empatou depois da primeira?','<p>Se alguém já levou a primeira rodada e outra empata, ganha quem levou a primeira.</p><p>Se foi a primeira que empatou, é canga. Veja a aba Canga.</p>'],
+  ['Esconder a carta','<p>Da segunda rodada em diante, dá pra jogar a carta virada. Ela perde de qualquer uma.</p>'],
+  ['Mão decidida acaba na hora','<p>Se, pelas cartas que já saíram, ninguém mais consegue virar, não precisa esperar o resto jogar.</p><p>Exemplo: sua dupla levou a primeira e jogou o zap na segunda.</p>']]],
+['Truco',()=>[
+  ['Quanto vale',`<div class="vale"><div class="cab"><span>Pedido</span><span>A mão vale</span><span>Se correr, o outro time ganha</span></div>${[1,2,3,4].map(l=>`<div><span>${CALL[l][0]+CALL[l].slice(1).toLowerCase()}</span><b>${VAL[l]}</b><b>${VAL[l-1]}</b></div>`).join('')}</div>`],
+  ['Pedir e responder','<p>Peça na sua vez. O outro time pode <b>jogar</b>, <b>correr</b> ou <b>aumentar</b>.</p>'],
+  ['A dupla decide junta','<ol><li><span>Um fala o que quer.</span></li><li><span>O parceiro escolhe também. Se for igual, tá decidido.</span></li><li><span>Se for diferente, o primeiro escolhe de novo.</span></li></ol><p>O outro time não vê a conversa.</p>']]],
+['Canga',()=>[
+  ['Empatou a primeira rodada? Cangou!','<ol><li><span>Todo mundo põe as duas cartas viradas na mesa, <b>a mais forte embaixo</b>.</span></li><li><span>Quem jogou a carta que empatou revela primeiro, e segue a roda. Sai sempre a mais forte.</span></li><li><span>A maior carta leva a mão.</span></li></ol>'],
+  ['Cangou de novo?','<p>Vale a carta que sobrou. Se empatar tudo, ninguém marca ponto.</p>'],
+  ['Bom saber','<p>A mão continua valendo 1, e cada um pode pedir truco na sua vez.</p><p>Você continua vendo a sua mão embaixo, só na sua tela.</p>']]],
+['Especiais',()=>[
+  ['Família real',`<div class="cs" style="--q:3;--w:64px;width:216px">${['Ks','Qh','Jd'].map(c=>card(c)).join('')}</div><p>Veio só figura (rei, dama ou valete), mesmo repetida? Antes da primeira carta, dá pra mostrar pra todo mundo e <b>trocar as três</b>. Caiu de novo, pode trocar de novo.</p><p>Na mão de onze, só a dupla que não está com 11 pode trocar. Na mão de ferro não vale.</p>`],
+  ['Mão de onze: um time com 11','<p>A dupla que tem 11 vê as cartas do parceiro. Um diz se joga ou corre e o outro confirma.</p><p><b>Jogar</b> vale 3. <b>Correr</b> dá 1 pros outros. Não tem truco.</p>'],
+  ['Mão de ferro: 11 a 11',`<div class="cs" style="--q:3;--w:64px;width:216px">${card()+card()+card()}</div><p>Ninguém vê carta nenhuma, nem as próprias. Cada um escolhe uma na sorte e ela vira na mesa.</p><p>Sem truco. <b>Quem ganhar a mão leva o jogo</b>, e no fim aparecem as cartas de todo mundo.</p>`]]],
+['Mesa',()=>[
+  ['Tempo','<p>Cada um tem <b>1 minuto</b> pra escolher. Se zerar, o jogo escolhe pela pessoa, sem pedir truco nem aumentar.</p><p>Se só o parceiro não escolheu, vale o que o primeiro falou, sem aumentar.</p>'],
+  ['Plateia','<p>Entrou com a mesa cheia? Você assiste.</p><p>Quem está na plateia se chama pra fechar dupla. Quando a partida acaba, a primeira dupla entra no lugar de quem perdeu.</p><p>Sem dupla fechada, cada um escolhe se entra sozinho e no lugar de qual dos dois. Quem perdeu vai pra plateia.</p>'],
+  ['Farra da plateia','<p>Quem assiste pode jogar <b>tomate, ovo, chinelo e flor</b> em quem tá na mesa ou na plateia. E tem três joguinhos:</p><ol><li><span><b>Palpite:</b> quem leva a mão? Acertou, ganha os pontos dela. Fecha no fim da primeira rodada.</span></li><li><span><b>Queda de braço:</b> desafia alguém da plateia, valendo 3 pontos.</span></li><li><span><b>Pega a galinha:</b> 15 segundos, com recorde da mesa.</span></li></ol><p>Todo mundo vê, e nada disso muda a partida.</p>'],
+  ['Revanche','<p>Acabou a partida e não tem ninguém de próxima? Um de cada dupla aceita e começa outra.</p>']]]];
+function rules(){
+  modal(`<h2 id="rtit">Regras do jogo</h2><div class="abas" role="tablist" aria-labelledby="rtit">${REGRAS.map(([t],i)=>`<button role="tab" id="raba${i}" aria-controls="rcorpo" data-i="${i}">${t}</button>`).join('')}</div><div class="rcorpo" id="rcorpo" role="tabpanel" tabindex="0"></div><button class="btn red" data-i="x">Entendi</button>`,b=>b.dataset.i==='x'?closeM():abre(+b.dataset.i));
+  const box=$('modal').querySelector('.box'),abas=[...box.querySelectorAll('.abas button')],corpo=$('rcorpo');box.classList.add('regras');box.setAttribute('aria-labelledby','rtit');
+  const mais=()=>corpo.classList.toggle('mais',corpo.scrollHeight-corpo.scrollTop-corpo.clientHeight>4);corpo.onscroll=mais;new ResizeObserver(mais).observe(corpo);
+  function abre(i){
+    abas.forEach((b,k)=>{b.setAttribute('aria-selected',k===i);b.tabIndex=k===i?0:-1});
+    corpo.setAttribute('aria-labelledby','raba'+i);corpo.innerHTML=REGRAS[i][1]().map(([t,h])=>`<section class="rg"><h3>${t}</h3>${h}</section>`).join('');corpo.scrollTop=0;mais();
+  }
+  box.querySelector('.abas').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();const i=(abas.indexOf(e.target)+d+abas.length)%abas.length;abre(i);abas[i].focus()};
+  abre(0);
+}
+$('bRegras').onclick=rules;
 audio(); // já deixa a música pronta na primeira tela
 }
 </script>
