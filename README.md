@@ -49,7 +49,7 @@ Tudo está em `index.html`: regras, desenhos e tela. A conexão entre os jogador
 
 - `zap3d.js` é a cena do zap, gerada de `src/zap3d.js` com [three.js](https://threejs.org), licença MIT em `three.LICENSE.txt`. O comando pra gerar está no começo do arquivo.
 
-Sons de carta e de batida: [Kenney](https://kenney.nl), licença CC0. Passarinhos e vaca: [OpenGameArt](https://opengameart.org), licença CC0. A música é uma toada de viola composta e gerada no próprio jogo. O volume dos sons e o da música ficam no menu.
+Sons de carta e de batida: [Kenney](https://kenney.nl), licença CC0. Passarinhos e vaca: [OpenGameArt](https://opengameart.org), licença CC0. A música é uma toada de violão composta e gerada no próprio jogo. O volume dos sons e o da música ficam no menu.
 
 ## Direitos autorais
 
