@@ -147,6 +147,7 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 .pls{display:grid;gap:8px;max-height:46vh;overflow:auto;padding:2px}.pl{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:8px 10px;text-align:left;color:var(--ink)}.pl.dupla{background:#ffe9a8}.pl b{flex:1;line-height:1.15;overflow-wrap:anywhere}.pl small{display:block;font-weight:500;opacity:.75}.pl .btn{padding:4px 12px;min-height:40px;font-size:15px;color:var(--ink)}.pl .btn.red{color:#fff}
 #acts .chip{cursor:default;font-size:15px;line-height:1.2;display:flex;align-items:center;text-align:center}
 .rev{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.rev span{background:var(--c);border-radius:14px;padding:8px 16px;display:grid;line-height:1.2;opacity:.75;overflow-wrap:anywhere}.rev .sim{opacity:1;box-shadow:0 0 0 4px var(--yel)}
+#nm2e,#nm3e{margin:0;color:#b3200f;font-weight:800}#nm2e:empty,#nm3e:empty{display:none}
 .vagas{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.vaga{display:flex;align-items:center;gap:10px;background:#fff;color:var(--ink);border-radius:14px;padding:8px 12px;text-align:left;border:3px dashed #d8c69a;min-width:min(250px,80vw)}.vaga.tem{border:3px solid #1c9a4d;background:#dff5e4}.vaga b{flex:1;line-height:1.15;overflow-wrap:anywhere}.vaga small{display:block;font-weight:500;opacity:.8}.vaga .btn{padding:4px 12px;font-size:15px;min-height:40px}.win .vaga .btn.wht{color:var(--ink)}
 .prox{display:flex;align-items:center;gap:12px;background:#fff2;border-radius:16px;padding:10px 16px;max-width:520px;text-align:left}.prox p{margin:0}.prox .tro{font-size:26px;min-width:1.6em;text-align:center;font-variant-numeric:tabular-nums}.win .box{text-align:left;color:var(--ink)}.win .box p{margin:0;font-size:15px;font-weight:700}.over{place-items:safe center!important}.win.comp{gap:10px}.win.comp h2{font-size:clamp(26px,4.4vw,38px)}.win.comp .avs2 svg{width:58px}.win.comp .big{display:none}.win.comp .box{padding:10px}.win.comp .pls{gap:6px}.win.comp .pl{padding:5px 10px}
 @media(min-width:900px){.win.comp .box{width:min(720px,100%)}.win.comp .pls{grid-template-columns:1fr 1fr}}
@@ -461,16 +462,22 @@ function passa(g,cid){
   }
   g.hands=[[],[],[],[]];g.deck=[];g.out=[];g.jog=[];g.fam=[];g.vis=[];g.plays=[];g.tricks=[];g.shown=g.pend=g.prop=null;g.real=-1;g.lvl=0;g.rev=[0,0];return g;
 }
+/* nome não repete na mesa, nem mudando maiúscula, acento ou espaço */
+const chaveNome=n=>String(n).normalize('NFKD').replace(/[\p{M}\p{Cf}\s]/gu,'').toLowerCase();
+const mesmoNome=(a,b)=>chaveNome(a)===chaveNome(b);
+const nomeUsado=(g,cid,nm,extra)=>g.seats.some(p=>p&&!p.bot&&(p.id!==cid||extra||p.extra)&&mesmoNome(p.name,nm))||g.pl.some(p=>p.id!==cid&&mesmoNome(p.name,nm));
+/* se o nome era de um robô, quem troca é o robô */
+const desviaRobo=(g,nm)=>g.seats.forEach((p,i)=>{if(p&&p.bot&&mesmoNome(p.name,nm))p.name=nomeRobo(g)});
 /* pedidos dos jogadores: cid identifica o aparelho */
 function act(g,cid,a,host){
   const s=a.s|0,p=g.seats[s];if(s<0||s>=g.n)return false;
   let av=Math.abs(a.av|0)%6;const dono=p&&!p.bot&&p.id===cid,own=dono&&!p.wait,nm=String(a.name||'').replace(/\s+/g,' ').trim().slice(0,12)||'Sem nome';
   const pode=host||manda(g,cid);
   switch(a.t){
-    case'sit':{ if(p&&!p.bot||a.extra&&g.phase!=='lobby')return false;
+    case'sit':{ if(p&&!p.bot||a.extra&&g.phase!=='lobby'||nomeUsado(g,cid,nm,a.extra))return false;
       if(!a.extra){if(g.phase==='lobby')g.seats.forEach((q,i)=>{if(q&&!q.bot&&q.id===cid&&!q.extra)g.seats[i]=null});else if(g.seats.some(q=>q&&!q.bot&&q.id===cid))return false}
       const used=g.seats.filter((q,i)=>q&&i!==s).map(q=>q.av);if(used.includes(av))av=[0,1,2,3,4,5].find(x=>!used.includes(x));g.seats[s]={name:nm,av,id:cid,extra:a.extra?1:0};
-      const e=g.pl.find(q=>q.id===cid&&(!a.extra||q.name===nm));if(e)tira(g,e);
+      const e=g.pl.find(q=>q.id===cid&&(!a.extra||q.name===nm));if(e)tira(g,e);desviaRobo(g,nm);
       if(g.phase!=='lobby')g.seats[s].wait=1; // entrou no meio: só recebe cartas na próxima mão, não vê as do robô
       return true}
     case'av': if(!own||g.phase!=='lobby'||g.seats.some((q,i)=>q&&i!==s&&q.av===av))return false;p.av=av;return true; // bicho não repete
@@ -485,7 +492,7 @@ function act(g,cid,a,host){
       for(let i=0;i<g.n;i++)g.seats[i]||=bot(g,i);start(g);return true;
     case'lobby': if(!pode)return false;g.phase='lobby';g.troca=null;g.seats.forEach(p=>{if(p)delete p.wait});g.iron=false;g.score=[0,0];g.wins=[0,0];g.plays=[];g.hands=[[],[],[],[]];g.tricks=[];g.lvl=0;g.pend=g.prop=null;return true;
     case'rev':{const t=team(s);if(!own||g.phase!=='match'||g.troca||g.rev?.[t])return false;(g.rev||=[0,0])[t]=s+1;return true}
-    case'ver': if(g.seats.some(q=>q&&!q.bot&&q.id===cid)||g.pl.some(q=>q.id===cid)||g.pl.length>=MAXPL)return false;assiste(g,{id:cid,name:nm,av});return true;
+    case'ver': if(g.seats.some(q=>q&&!q.bot&&q.id===cid)||g.pl.some(q=>q.id===cid)||g.pl.length>=MAXPL||nomeUsado(g,cid,nm))return false;assiste(g,{id:cid,name:nm,av});desviaRobo(g,nm);return true;
     case'sai':{const l=g.pl.filter(q=>q.id===cid);l.forEach(q=>tira(g,q));return l.length>0}
     case'chama':{const e=na(g,a.k);return!!e&&e.id===cid&&chama(g,e,na(g,a.p))}
     case'recusa':{const e=na(g,a.k),o=na(g,a.p);if(!e||e.id!==cid||!o||o.quer!==e.k)return false;o.quer=0;return true}
@@ -501,9 +508,12 @@ function act(g,cid,a,host){
   }
   return false;
 }
+function nomeRobo(g){
+  const u=[...g.seats.filter(Boolean),...g.pl],livre=n=>!u.some(p=>mesmoNome(p.name,n));let k=1;
+  const n=['Tião','Dona Cida','Juca','Zé Bento','Nhá Rita','Bastião'].find(livre);if(n)return n;while(!livre('Robô '+k))k++;return'Robô '+k;
+}
 function bot(g,s){
-  const N=['Tião','Dona Cida','Juca','Zé Bento','Nhá Rita','Bastião'],u=g.seats.filter(Boolean);
-  const name=N.find(n=>!u.some(p=>p.name===n)),av=[0,1,2,3,4,5].find(a=>!u.some(p=>p.av===a));
+  const u=g.seats.filter(Boolean),name=nomeRobo(g),av=[0,1,2,3,4,5].find(a=>!u.some(p=>p.av===a));
   return{name,av,bot:1};
 }
 /* o que um aparelho pode ver: só entra o que está nesta lista. Carta dos outros vai como quantidade, nunca como carta */
@@ -839,7 +849,7 @@ const newCode=()=>Array.from({length:4},()=>pick([...'ABCDEFGHJKLMNPRSTUVXZ'])).
 $('bNew').onclick=()=>named()&&enter(()=>open(newCode(),novoJogo()),'Abrindo a mesa…');
 $('bSolo').onclick=()=>named()&&enter(()=>{const g=novoJogo();g.seats[0]={name:me.name.slice(0,12),av:me.av,id:cid};return open('',g)},'');
 $('fJoin').onsubmit=e=>{e.preventDefault();const c=$('code').value.trim().toUpperCase();if(!named())return;if(!/^[A-Z]{4}$/.test(c))return hmsg('O código tem 4 letras.');
-  enter(async()=>{isHost=false;code=c;V=P=null;cur=null;seen=null;net=await joinNet(c)},'Procurando a mesa…')};
+  enter(async()=>{isHost=false;code=c;V=P=null;cur=null;seen=null;net=await joinNet(c);if(ocupado(me.name)){net.close();net=null;setTimeout(()=>$('name').select(),50);throw Error(`Já tem ${me.name} nessa mesa. Escolhe outro nome.`)}},'Procurando a mesa…')};
 const old=cofre.ler();if(old?.G){$('bBack').hidden=false;$('bBack').textContent=old.code?'Voltar pra mesa '+old.code:'Continuar o jogo';$('bBack').onclick=()=>enter(()=>open(old.code,old.G),'Voltando pra mesa…')}
 const h0=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h0))$('code').value=h0;
 
@@ -915,7 +925,7 @@ setInterval(relogio,250);
 /* ---------- plateia ---------- */
 let verT=0,saindo=false;
 const semLugar=()=>V&&!V.mine.length&&V.espera<0&&!V.pl.some(p=>p.meu)&&me.name&&!saindo;
-function entraPlateia(){if(verT||!semLugar())return;verT=setTimeout(()=>{verT=0;if(!semLugar())return;if(isHost||net)send({t:'ver',name:me.name,av:me.av});else entraPlateia()},500)}
+function entraPlateia(){if(verT||!semLugar())return;verT=setTimeout(()=>{verT=0;if(!semLugar())return;if((isHost||net)&&ocupado(me.name)){if(!M&&!semNome)pedeNome(entraPlateia);return}if(isHost||net)send({t:'ver',name:me.name,av:me.av});else entraPlateia()},500)}
 const cheia=()=>V.seats.slice(0,V.n).every(Boolean),meuPl=()=>V.pl.find(p=>p.meu&&!p.par)||V.pl.find(p=>p.meu),plK=k=>V.pl.find(p=>p.k===k);
 const olho='<svg viewBox="0 0 24 16" width="22" aria-hidden="true"><path d="M1 8q11-14 22 0-11 14-22 0z" fill="#fff" stroke="#2b120c" stroke-width="2"/><circle cx="12" cy="8" r="4" fill="#2b120c"/></svg>';
 function plLista(){
@@ -960,7 +970,16 @@ function drawSeats(){
   if(h!==seatK){seatK=h;$('seats').innerHTML=h} // só redesenha se mudou, pra não engolir clique
 }
 $('seats').onclick=e=>{const b=e.target.closest('[data-s]');if(b)tapSeat(+b.dataset.s)};
-const sit=(s,o={})=>send({t:'sit',s,name:me.name,av:me.av,...o});
+/* nome que outra pessoa já usa nesta mesa (extra: segunda pessoa neste PC, aí conta o meu também) */
+const ocupado=(n,extra)=>!!V&&(V.seats.some((p,i)=>p&&!p.bot&&(extra||!V.mine.includes(i)&&V.espera!==i)&&mesmoNome(p.name,n))||V.pl.some(p=>!p.meu&&mesmoNome(p.name,n)));
+let semNome=false;
+function pedeNome(ok){
+  modal(`<h2>Já tem ${esc(me.name)} nessa mesa</h2><p>Escolhe outro nome pra ninguém se confundir.</p><input id="nm3" maxlength="12" placeholder="Nome" autocomplete="off" aria-label="Nome"><p id="nm3e" role="alert"></p><button class="btn red" data-i="ok">Usar esse nome</button><button class="btn wht" data-i="x">Agora não</button>`,b=>{
+    if(b.dataset.i!=='ok'){semNome=true;return closeM()}
+    const n=$('nm3').value.trim();if(!n)return $('nm3').focus();if(ocupado(n)){$('nm3e').textContent='Esse também já tem.';return $('nm3').select()}
+    me.name=n;LS.set('name',n);$('name').value=n;semNome=false;closeM();ok()});$('nm3').focus();
+}
+const sit=(s,o={})=>!o.extra&&ocupado(me.name)?pedeNome(()=>sit(s,o)):send({t:'sit',s,name:me.name,av:me.av,...o});
 function tapSeat(s){
   const p=V.seats[s],lob=V.phase==='lobby';
   if(!V.mine.length&&V.espera<0&&(!p||p.bot))return sit(s);
@@ -974,7 +993,7 @@ function tapSeat(s){
 function ask(t,o,extra=''){modal(`<h2>${esc(t)}</h2>${extra}${o.map((x,i)=>`<button class="btn ${x[1]}" data-i="${i}">${esc(x[0])}</button>`).join('')}<button class="btn wht" data-i="x">Fechar</button>`,b=>{const f=o[b.dataset.i];closeM();f?.[2]()})}
 function addLocal(s){
   let av=[0,1,2,3,4,5].find(a=>!V.seats.some(p=>p&&p.av===a))??0;
-  modal(`<h2>Quem senta aqui?</h2><p>Vocês jogam no mesmo PC. Ele avisa a hora de passar.</p><input id="nm2" maxlength="12" placeholder="Nome" autocomplete="off" aria-label="Nome"><button class="btn red" data-i="ok">Sentar</button><button class="btn wht" data-i="x">Fechar</button>`,b=>{const n=$('nm2').value.trim();if(b.dataset.i==='ok'){if(!n)return $('nm2').focus();sit(s,{name:n,av,extra:1})}closeM()});$('nm2').focus();
+  modal(`<h2>Quem senta aqui?</h2><p>Vocês jogam no mesmo PC. Ele avisa a hora de passar.</p><input id="nm2" maxlength="12" placeholder="Nome" autocomplete="off" aria-label="Nome"><p id="nm2e" role="alert"></p><button class="btn red" data-i="ok">Sentar</button><button class="btn wht" data-i="x">Fechar</button>`,b=>{const n=$('nm2').value.trim();if(b.dataset.i==='ok'){if(!n)return $('nm2').focus();if(ocupado(n,1)){$('nm2e').textContent='Já tem '+n+' nessa mesa.';return $('nm2').select()}sit(s,{name:n,av,extra:1})}closeM()});$('nm2').focus();
 }
 let M=null;
 function modal(h,on){M=1;$('modal').innerHTML=`<div class="over"><div class="box" role="dialog">${h}</div></div>`;$('modal').onclick=e=>{const b=e.target.closest('[data-i]');if(b)on(b)}}
