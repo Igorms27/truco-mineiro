@@ -27,7 +27,7 @@ A partida roda no navegador de quem criou a mesa. Se essa pessoa sair ou cair, o
   - Palpite: quem leva a mão? Acertou, ganha os tentos dela. Fecha no fim da primeira rodada.
   - Queda de braço: desafia alguém da plateia, valendo 3 pontos, ou treina com o robô.
   - Pega a galinha: 15 segundos, com recorde da mesa.
-- Pegando fogo: dupla com mais de 3 partidas ganhas seguidas fica com fogo em volta da foto, até perder.
+- Pegando fogo: dupla que ganha 2 partidas seguidas fica com fogo em volta da foto, até perder.
 - Revanche: sem ninguém de próxima, um de cada dupla precisa aceitar.
 - Família real (três figuras quaisquer: rei, dama ou valete): antes da primeira carta, pode mostrar pra todos e trocar as três, quantas vezes cair. Na mão de onze, só a dupla que não está com 11 pode trocar.
 - Se quem criou a mesa sair, fechar a aba ou cair, ela passa sozinha pra outra pessoa que ficou, e a mão continua da mesma jogada. Se a pessoa voltar, senta na mesma cadeira. Com menos de duas pessoas além do dono, o placar fica e a mão é dada de novo.
