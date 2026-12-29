@@ -39,7 +39,8 @@ button{cursor:pointer;border:0;min-height:44px}
 input{width:100%;height:50px;border:3px solid var(--ink);border-radius:14px;background:#fff;padding:0 14px;font-weight:700;font-size:18px;user-select:text;-webkit-user-select:text}
 
 /* entrada */
-#home{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;align-content:center;gap:24px;padding:20px 16px;z-index:30}
+#home{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;align-content:safe center;gap:24px;padding:20px 16px;z-index:30}
+@media(max-width:739px){#home{padding-top:84px}} /* tela estreita: a placa começa embaixo dos botões do topo */
 #bSobre{background:#2b120cd9;color:#fff6dc;border-radius:12px;padding:5px 14px;min-height:36px;font-weight:700;font-size:14px;line-height:1.25}#bSobre:hover{background:#2b120c;text-decoration:underline}
 .sign{width:min(460px,100%);background:var(--yel);border-radius:26px;padding:10px;box-shadow:0 14px 0 #0004,0 0 0 4px var(--ink)}
 .sign>div{border:4px solid var(--red);border-radius:18px;padding:18px 16px;display:grid;gap:14px}
@@ -69,7 +70,8 @@ label{font-weight:700;display:grid;gap:4px}
 #val{background:var(--cream);border-radius:14px;padding:4px 10px;text-align:center;display:grid;align-content:center;font-weight:700;font-size:13px;line-height:1.1;box-shadow:0 3px 0 #0005}
 #val b{font:400 24px/1 Chango,sans-serif;color:var(--red)}
 .dots{display:flex;gap:4px;justify-content:center;margin-top:3px}.dots i{width:10px;height:10px;border-radius:50%;background:#d9c79a}
-#bSom{position:fixed;top:16px;right:16px;z-index:5;width:52px;height:52px;border-radius:16px;background:var(--cream);padding:0;box-shadow:0 3px 0 #0005;display:grid;place-items:center}
+#bRegras{position:absolute;top:16px;left:16px;z-index:5;height:52px;border-radius:16px;background:var(--cream);padding:0 16px 0 12px;box-shadow:0 3px 0 #0005;display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px}
+#bSom{position:absolute;top:16px;right:16px;z-index:5;width:52px;height:52px;border-radius:16px;background:var(--cream);padding:0;box-shadow:0 3px 0 #0005;display:grid;place-items:center}
 #menu{width:44px;border-radius:14px;background:var(--cream);font-weight:800;padding:0;box-shadow:0 3px 0 #0005;display:grid;place-items:center}
 #table{position:absolute;filter:none}
 #table svg{width:100%;height:100%;display:block;overflow:visible}
@@ -187,19 +189,19 @@ button.btn:not(:disabled):hover{translate:0 -3px;box-shadow:0 7px 0 var(--s),0 1
 button.btn:not(:disabled):hover::after{content:'';position:absolute;inset:-7px -2px -6px}
 button.btn.wht:not(:disabled):hover{background:#ffe08a;filter:none}
 button.btn:not(:disabled):active{translate:0;box-shadow:0 1px 0 var(--s)}
-.sit,.avs button,#menu,#bSom,#plat{transition:scale .12s,background .12s,opacity .12s,transform .15s,box-shadow .15s}
+.sit,.avs button,#menu,#bSom,#bRegras,#plat{transition:scale .12s,background .12s,opacity .12s,transform .15s,box-shadow .15s}
 .sit:hover{scale:1.1;background:#ffe08a;animation-play-state:paused}#rev .btn:hover{animation-play-state:paused}
 .avs button:not(:disabled):hover{opacity:1;scale:1.12}
-#menu:hover,#bSom:hover,#plat:hover{scale:1.08;background:var(--yel)}#menu:active,#bSom:active,#plat:active{scale:.96}
+#menu:hover,#bSom:hover,#bRegras:hover,#plat:hover{scale:1.08;background:var(--yel)}#menu:active,#bSom:active,#bRegras:active,#plat:active{scale:.96}
 .vols input::-webkit-slider-thumb{transition:scale .12s}.vols input:hover::-webkit-slider-thumb{scale:1.15}
 }
-@media(prefers-reduced-motion:reduce){button.btn:not(:disabled):hover,.sit:hover,.avs button:not(:disabled):hover,#menu:hover,#bSom:hover,#plat:hover{translate:none;scale:none}}
+@media(prefers-reduced-motion:reduce){button.btn:not(:disabled):hover,.sit:hover,.avs button:not(:disabled):hover,#menu:hover,#bSom:hover,#bRegras:hover,#plat:hover{translate:none;scale:none}}
 </style>
 </head>
 <body>
 <svg id="floor" preserveAspectRatio="xMidYMid slice" viewBox="0 0 900 900" aria-hidden="true"></svg><div id="shade"></div>
 
-<main id="home"><button id="bSom" aria-label="Som e música"><svg width="26" height="24" viewBox="0 0 26 24"><path d="M2 8.5v7h5l7 5.5V3L7 8.5z" fill="#2b120c"/><path d="M18 8q3 4 0 8M21.500 4.500q6 7.500 0 15" fill="none" stroke="#2b120c" stroke-width="2.600" stroke-linecap="round"/></svg></button><div class="sign"><div>
+<main id="home"><button id="bRegras"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="5" width="12" height="17" rx="2.500" fill="#fff" stroke="#2b120c" stroke-width="2" transform="rotate(-12 9 13)"/><rect x="11" y="4" width="12" height="17" rx="2.500" fill="#fff" stroke="#2b120c" stroke-width="2" transform="rotate(10 17 12)"/><path d="M17 8.500l3 4-3 4-3-4z" fill="#a93226" transform="rotate(10 17 12)"/></svg>Regras</button><button id="bSom" aria-label="Som e música"><svg width="26" height="24" viewBox="0 0 26 24"><path d="M2 8.5v7h5l7 5.5V3L7 8.5z" fill="#2b120c"/><path d="M18 8q3 4 0 8M21.500 4.500q6 7.500 0 15" fill="none" stroke="#2b120c" stroke-width="2.600" stroke-linecap="round"/></svg></button><div class="sign"><div>
   <div class="fan" id="fan" aria-hidden="true"></div>
   <h1>Truco<small>mineiro, uai</small></h1>
   <label for="name">Seu nome<input id="name" maxlength="12" autocomplete="off" placeholder="Zé do Zap"></label>
@@ -1159,6 +1161,7 @@ function drawActs(){
   a.innerHTML=`<button class="btn wht" data-a="say">Falar<kbd>F</kbd></button><button class="btn red truco" data-a="raise" ${cr?'':'disabled'}>${CALL[Math.min(4,V.lvl+1)]}!<kbd>T</kbd></button>${pilha(V)?`<button class="btn wht" data-a="ver" title="Só você vê a sua mão" ${V.phase==='canga'?'disabled':''}>${vendo()||V.phase==='canga'&&V.mine.length===1?'Esconder mão':'Ver mão'}<kbd>E</kbd></button>`:`<button class="btn wht ${cover?'on':''}" data-a="cov" aria-pressed="${cover}" ${canCover(V)&&V.turn===cur?'':'disabled'}>Esconder<kbd>E</kbd></button>`}`;
 }
 $('acts').onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='pl')return plateia();if(a==='raise')send({t:'raise',s:cur});if(a==='cov'){cover=!cover;drawHand();drawActs()}if(a==='ver'){espia=!vendo();drawHand();drawActs();drawPanel()}if(a==='say'){phrases=!phrases;drawFalas()}};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&M&&!$('home').hidden)closeM()}); // na entrada, Esc fecha a janela aberta
 addEventListener('keydown',e=>{ // atalhos: 1 2 3 joga, T truco, E esconde, F fala, A aceita, C corre
   if(!V||$('game').hidden||e.target.matches('input')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   const k=e.key.toLowerCase();if(k==='escape'){if(M)closeM();else if(phrases){phrases=false;drawFalas()}return}
@@ -1294,11 +1297,11 @@ $('bSobre').onclick=sobre;
 /* regras em abas: [nome da aba, função que devolve os blocos [título, html]] */
 const REGRAS=[
 ['Cartas',()=>{
-  const leg=(c,t)=>`<span>${card(c)}${t}</span>`,resto=[['3s','3'],['2s','2'],['Ah','Ás'],['Ks','Rei'],['Js','Valete'],['Qs','Dama'],...(V.full?[['7s','7'],['6s','6'],['5s','5'],['4s','4']]:[])];
+  const leg=(c,t)=>`<span>${card(c)}${t}</span>`,resto=[['3s','3'],['2s','2'],['Ah','Ás'],['Ks','Rei'],['Js','Valete'],['Qs','Dama'],...(V?.full?[['7s','7'],['6s','6'],['5s','5'],['4s','4']]:[])];
   return[['As manilhas ganham de todas',`<p>São sempre as mesmas. A mais forte vem primeiro.</p><div class="cs" style="--q:4">${leg('4c','1ª<br>Zap')}${leg('7h','2ª<br>Copas')}${leg('As','3ª<br>Espadilha')}${leg('7d','4ª<br>Pica-fumo')}</div>`],
   ['Depois vem o três e meio',`<div class="lado">${card(MEIO)}<p>Só tem um no baralho. Ganha de qualquer 3 e perde das manilhas.</p></div>`],
-  ['E aí as outras, da mais forte pra mais fraca',`<div class="cs" style="--q:${V.full?5:6};--w:64px">${resto.map(x=>leg(...x)).join('')}</div><p>Aqui o naipe não conta: duas cartas de mesmo valor empatam.</p>`],
-  V.full?['Baralho cheio','<p>Esta mesa joga com 41 cartas.</p>']:['Baralho vazio','<p>Esta mesa joga com 28 cartas. De 4, 5, 6 e 7, só ficam os que são manilha.</p>']]}],
+  ['E aí as outras, da mais forte pra mais fraca',`<div class="cs" style="--q:${V?.full?5:6};--w:64px">${resto.map(x=>leg(...x)).join('')}</div><p>Aqui o naipe não conta: duas cartas de mesmo valor empatam.</p>`],
+  !V?['O baralho','<p>O normal é o <b>baralho vazio</b>, com 28 cartas: de 4, 5, 6 e 7, só ficam os que são manilha.</p><p>Quem cria a mesa pode trocar pro <b>baralho cheio</b>, com 41 cartas. Aí 7, 6, 5 e 4 entram depois da dama, nessa ordem.</p>']:V.full?['Baralho cheio','<p>Esta mesa joga com 41 cartas.</p>']:['Baralho vazio','<p>Esta mesa joga com 28 cartas. De 4, 5, 6 e 7, só ficam os que são manilha.</p>']]}],
 ['Rodadas',()=>[
   ['Como se ganha','<p>Cada um recebe 3 cartas. Quem ganha <b>duas das três rodadas</b> leva a mão.</p><p>A mão vale <b>1 ponto</b>. Ganha o jogo quem chegar a <b>12</b>.</p>'],
   ['Empatou depois da primeira?','<p>Se alguém já levou a primeira rodada e outra empata, ganha quem levou a primeira.</p><p>Se foi a primeira que empatou, é canga. Veja a aba Canga.</p>'],
@@ -1331,6 +1334,7 @@ function rules(){
   box.querySelector('.abas').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();const i=(abas.indexOf(e.target)+d+abas.length)%abas.length;abre(i);abas[i].focus()};
   abre(0);
 }
+$('bRegras').onclick=rules;
 audio(); // já deixa a música pronta na primeira tela
 }
 </script>
