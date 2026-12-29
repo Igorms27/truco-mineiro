@@ -1,0 +1,14 @@
+Truco mineiro
+Copyright (c) 2026 Igor (Igorms27). Todos os direitos reservados.
+
+Você pode jogar em https://igorms27.github.io/truco-mineiro/ e compartilhar o link.
+Copiar, modificar, redistribuir ou publicar este jogo, inteiro ou em parte, em
+outro lugar só é permitido com autorização do autor.
+
+Este aviso não vale para as partes feitas por outras pessoas, que seguem as
+próprias licenças:
+
+- PeerJS: MIT (peerjs.LICENSE.txt)
+- three.js: MIT (three.LICENSE.txt)
+- Sons de Kenney (kenney.nl) e do OpenGameArt: CC0
+- Fontes Chango e Baloo 2: SIL Open Font License

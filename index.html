@@ -1,9 +1,12 @@
 <!DOCTYPE html>
+<!-- Truco mineiro. © 2026 Igor (Igorms27). Todos os direitos reservados. https://github.com/Igorms27/truco-mineiro -->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <title>Truco mineiro</title>
 <meta name="claude:search" content="Jogo de truco mineiro para 2 ou 4 pessoas, com robôs nas cadeiras vazias. Cada um põe o nome, escolhe um bicho e uma cadeira, e joga pelo celular com código de mesa ou passando o mesmo aparelho. Visual de boteco: mesa amarela numa fazenda, animais como jogadores. Jogo de cartas, card game brasileiro.">
+<meta name="author" content="Igor (Igorms27)">
+<meta name="copyright" content="© 2026 Igor (Igorms27). Todos os direitos reservados.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#8f2a1e">
 <link rel="icon" href="favicon.png" sizes="32x32" type="image/png">
@@ -36,7 +39,8 @@ button{cursor:pointer;border:0;min-height:44px}
 input{width:100%;height:50px;border:3px solid var(--ink);border-radius:14px;background:#fff;padding:0 14px;font-weight:700;font-size:18px;user-select:text;-webkit-user-select:text}
 
 /* entrada */
-#home{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;padding:20px 16px;z-index:30}
+#home{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;align-content:center;gap:24px;padding:20px 16px;z-index:30}
+#bSobre{background:#2b120cd9;color:#fff6dc;border-radius:12px;padding:5px 14px;min-height:36px;font-weight:700;font-size:14px;line-height:1.25}#bSobre:hover{background:#2b120c;text-decoration:underline}
 .sign{width:min(460px,100%);background:var(--yel);border-radius:26px;padding:10px;box-shadow:0 14px 0 #0004,0 0 0 4px var(--ink)}
 .sign>div{border:4px solid var(--red);border-radius:18px;padding:18px 16px;display:grid;gap:14px}
 .sign h1{font-size:clamp(38px,11vw,52px);color:var(--red);text-align:center}
@@ -194,7 +198,7 @@ button.btn:not(:disabled):active{translate:0;box-shadow:0 1px 0 var(--s)}
   <form class="row" id="fJoin"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Código" aria-label="Código da mesa"><button class="btn wht">Entrar na mesa</button></form>
   <button class="btn wht" id="bSolo">Jogar só neste PC</button>
   <div class="msg" id="hmsg" role="status"></div>
-</div></div></main>
+</div></div><button id="bSobre">© 2026 Igor (Igorms27). Todos os direitos reservados.</button></main>
 
 <main id="game" hidden><div id="shake">
   <div id="table"></div><div id="seats"></div><div id="played"></div>
@@ -1205,7 +1209,7 @@ function events(){
 }
 /* ---------- menu e regras ---------- */
 function menu(){
-  const o=[['Regras e força das cartas','',rules]];
+  const o=[['Regras e força das cartas','',rules],['Sobre o jogo','wht',sobre]];
   if(V.manda&&V.phase!=='lobby')o.push(['Voltar pra escolha de cadeiras','wht',()=>send({t:'lobby'})]);
   o.push(['Sair da mesa','red',leave]);
   ask(code?'Mesa '+code:'Truco mineiro',o,barras());ligaBarras();
@@ -1217,6 +1221,8 @@ function ligaBarras(){
 }
 $('bSom').onclick=()=>{ask('Som e música',[],barras());ligaBarras()};
 function leave(){saindo=true;if(!isHost){[...V.mine,V.espera].forEach(s=>s>=0&&net?.send({t:'up',s}));net?.send({t:'sai'})}else{LS.set('mesa',null);net?.passa?.()}clearTimeout(timer);setTimeout(()=>{net?.close();location.reload()},700);}
+function sobre(){modal(`<h2>Sobre o jogo</h2><p><b>Truco mineiro</b><br>Criado por Igor (Igorms27)</p><p>© 2026 Igor (Igorms27). Todos os direitos reservados. Pode jogar à vontade e mandar o link pros amigos. Pra copiar, modificar ou publicar o jogo em outro lugar, só com autorização.</p><p><small>Peças de outras pessoas, cada uma com a sua licença: PeerJS e three.js (MIT), sons de Kenney e OpenGameArt (CC0), letras Chango e Baloo 2 (OFL).</small></p><button class="btn wht" data-i="x">Fechar</button>`,closeM)}
+$('bSobre').onclick=sobre;
 function rules(){modal(`<h2>Regras da mesa</h2><p><b>Da mais forte pra mais fraca:</b></p><div class="ord">${['4c','7h','As','7d',MEIO,'3s','2s','Ah','Ks','Js','Qs',...(V.full?['7s','6s','5s','4s']:[])].map(c=>card(c)).join('')}</div><p>As quatro primeiras são as manilhas, sempre as mesmas. Depois vem o <b>três e meio</b>: só tem um no baralho, ganha de qualquer 3 e perde das manilhas. Nas outras o naipe não conta. ${V.full?'Baralho cheio: 41 cartas.':'Baralho vazio: sem 4, 5, 6 e 7, só ficam os que são manilha. 28 cartas.'}</p><ul><li>Melhor de três rodadas. A mão vale 1, com canga ou sem, e o jogo vai até 12.</li><li>Truco vale 3, seis vale 6, nove vale 9, doze vale 12. A dupla decide junta: os dois têm que escolher igual. Se o parceiro escolher diferente, o primeiro escolhe de novo. O outro time não vê a conversa. Quem corre entrega o valor anterior.</li><li><b>Canga:</b> empatou a primeira, todo mundo põe as duas cartas viradas na mesa, a mais forte embaixo. Quem jogou a carta que empatou revela primeiro, e segue a roda. Sai sempre a mais forte. Você continua vendo a sua mão embaixo, só na sua tela. A maior leva a mão, e cada um pode pedir truco na sua vez.</li><li>Cangou de novo, vale a carta que sobrou. Tudo empatado, ninguém marca.</li><li>Se alguém já levou a primeira e empata depois, ganha quem levou a primeira.</li><li>Da segunda rodada em diante dá pra esconder a carta: ela vai virada e perde de qualquer uma.</li><li><b>Plateia:</b> entrou com a mesa cheia, você assiste. Quem está na plateia se chama pra fechar dupla, e quando a partida acaba a primeira dupla entra no lugar de quem perdeu. Sem dupla fechada, cada um escolhe se entra sozinho e no lugar de qual dos dois. Quem perdeu vai pra plateia.</li><li><b>Revanche:</b> acabou a partida e não tem ninguém de próxima? Um de cada dupla aceita e começa outra.</li><li><b>Tempo:</b> cada um tem 1 minuto pra escolher. Se zerar, o jogo escolhe pela pessoa, sem pedir truco nem aumentar. Se só o parceiro não escolheu, vale o que o primeiro falou.</li><li><b>Família real:</b> veio só figura (rei, dama ou valete), mesmo repetida? Antes da primeira carta, dá pra mostrar pra todo mundo e trocar as três. Caiu de novo, pode trocar de novo. Na mão de onze, só a dupla que não está com 11 pode trocar. Não vale na mão de ferro.</li><li>Mão de onze: com 11 pontos, a dupla vê as cartas do parceiro, um diz se joga ou corre e o outro confirma. Jogar vale 3, correr dá 1 pros outros. Não tem truco.</li><li><b>Mão de ferro:</b> onze a onze, ninguém vê carta nenhuma, nem as próprias. Ficam todas viradas pra baixo, cada um escolhe uma na sorte e ela vira na mesa. Sem truco. Quem ganhar a mão leva o jogo, e no fim aparecem as cartas de todo mundo.</li></ul><button class="btn red" data-i="x">Entendi</button>`,closeM)}
 audio(); // já deixa a música pronta na primeira tela
 }
