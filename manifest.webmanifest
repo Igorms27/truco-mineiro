@@ -8,7 +8,7 @@
   "scope": "./",
   "display": "fullscreen",
   "background_color": "#79a843",
-  "theme_color": "#8f2a1e",
+  "theme_color": "#5c7d30",
   "categories": ["games"],
   "icons": [
     { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
