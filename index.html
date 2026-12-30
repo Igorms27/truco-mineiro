@@ -1904,7 +1904,7 @@ function violaAbre(){const l=[];
   return violao(l,3.9)}
 /* todos os sons da abertura, marcados de uma vez no relógio do som, que não atrasa se a tela engasgar. já: quanto da animação passou */
 function trilha(vl,ja){
-  const c=canal=ac.createGain(),em=t=>t-ja,vai=(t,f)=>{if(em(t)>=0)f(em(t))};c.connect(mesaSom);
+  const c=canal=ac.createGain(),junta=ac.createDynamicsCompressor(),alto=ac.createGain(),em=t=>t-ja,vai=(t,f)=>{if(em(t)>=0)f(em(t))};junta.threshold.value=-14;junta.ratio.value=5;alto.gain.value=.25;c.connect(junta);junta.connect(alto);alto.connect(volE); // alto: volume da abertura inteira. Baixinho, porque ela toca sem a pessoa pedir
   try{
     if(vl){const s=ac.createBufferSource();s.buffer=vl;sai(s,1.1);s.start(ac.currentTime+Math.max(0,-ja),Math.max(0,ja))}
     vai(.31,t=>toca('d1 d2 d3',t,.7));vai(.31,t=>sopro(.4,350,2400,.8,true,t));vai(.54,t=>toca('d4 d5 d6',t,.9,{tom:1.25})); // pula e vira
