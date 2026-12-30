@@ -126,7 +126,7 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 /* a carta sobe, mas a área do mouse continua até onde ela estava: senão ela foge do mouse na beirada e fica piscando */
 #hand button{overflow:visible}#hand button svg{border-radius:9%/6.5%}
 #hand.my button:hover::after{content:'';position:absolute;inset:0 -3px -18px}
-#rev.mini{padding:10px}#rev.mini .btn{font-size:18px;padding:0 4px}
+#rev.curto{padding:10px}#rev.curto .btn{font-size:18px;padding:0 4px}
 #hand.mem button{cursor:default}
 #hand:not(.my):not(.mem) button{filter:brightness(.82)}
 #acts{position:absolute;left:8px;right:8px;bottom:10px;display:flex;gap:8px;justify-content:center;z-index:14}
@@ -1610,8 +1610,8 @@ function drawPanel(){
   }else if(V.phase==='real'&&V.real>=0&&V.real===cur&&!curtain){
     h=`<div class="panel" style="${up}"><h2>Família real!</h2><p>Só figura na mão. Mostra pra todo mundo e troca as três?</p><div class="row"><button class="btn red" data-p="ry">Mostrar e trocar<kbd>A</kbd></button><button class="btn wht" data-p="rn">Ficar com elas<kbd>C</kbd></button></div></div>`;
   }else if(V.phase==='play'&&pilha(V)&&V.turn===cur){
-    const ld=lado(),mini=ld&&ld.w<230;
-    h=`<div class="panel ${mini?'mini':''}" id="rev" style="bottom:${ld?74:82+L.hw*.2}px${ld?`;left:${ld.p}px;width:${ld.w}px`:''}"><p>${mini?'Sua vez!':(V.plays.length?'Sua vez!':'Você cangou, começa por você!')+' '+(V.hands[cur].length>1?'A mais forte tá embaixo.':'É a sua última carta.')}</p><button class="btn red" data-p="v">REVELAR<kbd>R</kbd></button></div>`;
+    const ld=lado(),curto=ld&&ld.w<230;
+    h=`<div class="panel ${curto?'curto':''}" id="rev" style="bottom:${ld?74:82+L.hw*.2}px${ld?`;left:${ld.p}px;width:${ld.w}px`:''}"><p>${curto?'Sua vez!':(V.plays.length?'Sua vez!':'Você cangou, começa por você!')+' '+(V.hands[cur].length>1?'A mais forte tá embaixo.':'É a sua última carta.')}</p><button class="btn red" data-p="v">REVELAR<kbd>R</kbd></button></div>`;
   }
   if(!h&&!V.mine.length&&V.phase!=='match'){const eu=meuPl(),o=eu&&!eu.par&&V.pl.find(p=>p.quer===eu.k);
     if(o)h=`<div class="panel" style="bottom:78px"><h2>${esc(o.name)} te chamou!</h2><p>Fecha dupla pra entrar na próxima?</p><div class="row"><button class="btn red" data-pl="chama.${o.k}">Fechar dupla</button><button class="btn wht" data-pl="recusa.${o.k}">Agora não</button></div></div>`}
