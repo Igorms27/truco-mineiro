@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Jogo de truco mineiro para 2 ou 4 pessoas, com robôs nas cadeiras vazias. Cada um põe o nome, escolhe um bicho e uma cadeira, e joga pelo celular com código de mesa ou passando o mesmo aparelho. Visual de boteco: mesa amarela numa fazenda, animais como jogadores. Jogo de cartas, card game brasileiro.">
 <meta name="author" content="Igor (Igorms27)">
 <meta name="copyright" content="© 2026 Igor (Igorms27). Todos os direitos reservados.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#8f2a1e">
 <link rel="icon" href="favicon.png" sizes="32x32" type="image/png">
 <link rel="icon" href="favicon.svg" sizes="any" type="image/svg+xml">
@@ -21,6 +21,8 @@
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:#79a843;color:var(--ink);font:500 16px/1.35 "Baloo 2",system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+/* --st, --sb, --sl, --sr: o que o furo da câmera e a barra de gestos do celular ocupam em cada lado. O fundo passa por baixo; botões e cartas não */
+:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 #floor{position:fixed;inset:0;width:100%;height:100%}
 .gente{animation:gente 7s ease-in-out infinite}@keyframes gente{0%,60%,100%{transform:none}70%{transform:rotate(-4deg)}85%{transform:rotate(4deg) translateY(-2px)}}
 .bica{animation:bica 5s ease-in-out infinite}@keyframes bica{0%,70%,82%,94%,100%{transform:none}76%,88%{transform:translateY(-6px)}}
@@ -41,8 +43,8 @@ button{cursor:pointer;border:0;min-height:44px}
 input{width:100%;height:50px;border:3px solid var(--ink);border-radius:14px;background:#fff;padding:0 14px;font-weight:700;font-size:18px;user-select:text;-webkit-user-select:text}
 
 /* entrada */
-#home{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;align-content:safe center;gap:24px;padding:20px 16px;z-index:30}
-@media(max-width:739px){#home{padding-top:84px}} /* tela estreita: a placa começa embaixo dos botões do topo */
+#home{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;align-content:safe center;gap:24px;padding:20px 16px calc(20px + var(--sb));z-index:30}
+@media(max-width:739px){#home{padding-top:calc(84px + var(--st))}} /* tela estreita: a placa começa embaixo dos botões do topo */
 #bSobre{background:#2b120cd9;color:#fff6dc;border-radius:12px;padding:5px 14px;min-height:36px;font-weight:700;font-size:14px;line-height:1.25}#bSobre:hover{background:#2b120c;text-decoration:underline}
 .sign{width:min(460px,100%);background:var(--yel);border-radius:26px;padding:10px;box-shadow:0 14px 0 #0004,0 0 0 4px var(--ink)}
 .sign>div{border:4px solid var(--red);border-radius:18px;padding:18px 16px;display:grid;gap:14px}
@@ -61,9 +63,9 @@ label{font-weight:700;display:grid;gap:4px}
 .msg:empty{display:none}
 
 /* jogo */
-#game{position:fixed;inset:0}
+#game{position:fixed;inset:0 0 var(--sb)}
 #shake{position:absolute;inset:0}
-#hud{position:absolute;inset:8px 8px auto;display:flex;gap:8px;align-items:stretch;z-index:12;max-width:760px;margin:auto}
+#hud{position:absolute;inset:calc(8px + var(--st)) calc(8px + var(--sr)) auto calc(8px + var(--sl));display:flex;gap:8px;align-items:stretch;z-index:12;max-width:760px;margin:auto}
 .sc{flex:1;border-radius:14px;color:#fff;padding:5px 10px;display:grid;grid-template-columns:1fr auto;align-items:center;line-height:1.1;box-shadow:0 3px 0 #0005}
 .sc b{font:400 26px/1 Chango,sans-serif}.sc span{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .beans{grid-column:1/-1;display:flex;gap:2px;margin-top:4px}
@@ -72,9 +74,9 @@ label{font-weight:700;display:grid;gap:4px}
 #val{background:var(--cream);border-radius:14px;padding:4px 10px;text-align:center;display:grid;align-content:center;font-weight:700;font-size:13px;line-height:1.1;box-shadow:0 3px 0 #0005}
 #val b{font:400 24px/1 Chango,sans-serif;color:var(--red)}
 .dots{display:flex;gap:4px;justify-content:center;margin-top:3px}.dots i{width:10px;height:10px;border-radius:50%;background:#d9c79a}
-#bRegras{position:absolute;top:16px;left:16px;z-index:5;height:52px;border-radius:16px;background:var(--cream);padding:0 16px 0 12px;box-shadow:0 3px 0 #0005;display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px}
-#bSom,#bTela{position:absolute;top:16px;right:16px;z-index:5;width:52px;height:52px;border-radius:16px;background:var(--cream);padding:0;box-shadow:0 3px 0 #0005;display:grid;place-items:center}
-#bTela{right:78px}.avisotela{position:fixed;left:50%;top:14px;translate:-50% 0;z-index:60;background:var(--cream);color:var(--ink);border-radius:14px;padding:10px 16px;box-shadow:0 0 0 3px var(--ink);font-weight:700;text-align:center;max-width:calc(100% - 24px)}.avisotela small{display:block;font-weight:600;opacity:.7}#bTela[hidden]{display:none}
+#bRegras{position:absolute;top:calc(16px + var(--st));left:calc(16px + var(--sl));z-index:5;height:52px;border-radius:16px;background:var(--cream);padding:0 16px 0 12px;box-shadow:0 3px 0 #0005;display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px}
+#bSom,#bTela{position:absolute;top:calc(16px + var(--st));right:calc(16px + var(--sr));z-index:5;width:52px;height:52px;border-radius:16px;background:var(--cream);padding:0;box-shadow:0 3px 0 #0005;display:grid;place-items:center}
+#bTela{right:calc(78px + var(--sr))}.avisotela{position:fixed;left:50%;top:calc(14px + var(--st));translate:-50% 0;z-index:60;background:var(--cream);color:var(--ink);border-radius:14px;padding:10px 16px;box-shadow:0 0 0 3px var(--ink);font-weight:700;text-align:center;max-width:calc(100% - 24px)}.avisotela small{display:block;font-weight:600;opacity:.7}#bTela[hidden]{display:none}
 #menu{width:44px;border-radius:14px;background:var(--cream);font-weight:800;padding:0;box-shadow:0 3px 0 #0005;display:grid;place-items:center}
 #table{position:absolute;filter:none}
 #table svg{width:100%;height:100%;display:block;overflow:visible}
@@ -82,8 +84,8 @@ label{font-weight:700;display:grid;gap:4px}
 #feijao{position:absolute;z-index:4;pointer-events:none}
 .fj{position:absolute;width:calc(13*var(--u));height:calc(9.3*var(--u));filter:drop-shadow(0 1px 0 #0005)}.fj svg{width:100%;height:100%;display:block;overflow:visible}
 .seat{position:absolute;width:0;height:0;z-index:5;transform:scale(var(--k,1))}
-.wide #lob{left:auto;right:max(24px,calc(50% - 540px));translate:0 50%;bottom:50%;width:340px;padding:22px}.wide #hud{inset:18px auto auto 18px;flex-direction:column;width:min(220px,20vw)}.wide #hud .sc{flex:none;padding:10px 14px}.wide #hud .sc b{font-size:34px}.wide #val{order:3;padding:10px;font-size:16px}.wide #val b{font-size:34px}.wide #menu{position:fixed;right:18px;top:18px}
-.wide .panel:not(#lob){left:auto;right:18px;translate:0;width:min(330px,27vw)}.wide .panel:not(#lob) .row{flex-wrap:wrap}.wide .panel:not(#lob) .row .btn{flex:1 1 100%}
+.wide #lob{left:auto;right:max(24px,calc(50% - 540px));translate:0 50%;bottom:50%;width:340px;padding:22px}.wide #hud{inset:calc(18px + var(--st)) auto auto calc(18px + var(--sl));flex-direction:column;width:min(220px,20vw)}.wide #hud .sc{flex:none;padding:10px 14px}.wide #hud .sc b{font-size:34px}.wide #val{order:3;padding:10px;font-size:16px}.wide #val b{font-size:34px}.wide #menu{position:fixed;right:calc(18px + var(--sr));top:calc(18px + var(--st))}
+.wide .panel:not(#lob){left:auto;right:calc(18px + var(--sr));translate:0;width:min(330px,27vw)}.wide .panel:not(#lob) .row{flex-wrap:wrap}.wide .panel:not(#lob) .row .btn{flex:1 1 100%}
 .win .btn:not(.red){color:var(--ink)}.wide #acts .btn{padding:8px 24px}.wide .bub{font-size:20px}.wide #tip>span{font-size:20px}
 kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padding:1px 5px;margin-left:8px;opacity:.65;display:none}.wide kbd{display:inline-block}
 @media(min-width:900px) and (min-height:560px){.sign{width:min(900px,100%)}.sign>div{grid-template-columns:1fr 1fr;column-gap:34px;padding:34px 36px;grid-template-rows:repeat(7,auto)}.sign .fan{grid-area:1/1/4/2;height:auto;min-height:170px}.sign .fan .card{width:112px;margin-left:-56px;top:14px}.sign h1{grid-area:4/1/8/2;font-size:78px;align-self:end}.sign>div>:not(.fan,h1){grid-column:2}}
@@ -153,6 +155,12 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 .panel .dica+.ops{margin-top:12px}
 .wide .ops{grid-auto-flow:row;gap:10px}.wide .ops .btn{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;min-height:48px}.wide .ops .btn small{font-size:14px}.wide .ops em{left:auto;right:12px;translate:0}
 @media(max-height:720px){.wide .decide{bottom:66px!important}} /* tela baixa: não cobre o menu */
+@media(pointer:coarse){.wide kbd{display:none}} /* no toque não tem teclado */
+/* celular deitado: arranjo do PC, compacto */
+.baixo #hud{inset:calc(8px + var(--st)) auto auto calc(8px + var(--sl));width:min(140px,19vw);gap:6px}.baixo #hud .sc{padding:5px 10px}.baixo #hud .sc b{font-size:22px}.baixo #val{padding:5px;font-size:13px}.baixo #val b{font-size:22px}.baixo #menu{right:calc(8px + var(--sr));top:calc(8px + var(--st))}
+.baixo #acts{bottom:4px}.baixo #acts .btn:not(.treco){padding:4px 14px;min-height:36px;font-size:14px}.baixo #acts .truco{font-size:16px}.baixo #tip>span{font-size:14px;padding:1px 12px}.baixo #tip svg{width:20px;height:20px}
+.baixo .panel:not(#lob):not(#rev){right:calc(8px + var(--sr));width:min(230px,27vw);padding:10px;gap:6px}.baixo #panel .panel:not(#lob):not(#rev),.baixo #desiste .panel{bottom:48px!important}.baixo .panel h2{font-size:16px}.baixo .ops{gap:7px}.baixo .ops .btn{padding:4px 10px;min-height:40px;line-height:1.05}.baixo .ops .btn b{font-size:15px}.baixo .ops .btn small{font-size:11.500px;text-align:right}
+.baixo #lob{right:calc(10px + var(--sr));width:300px;padding:10px}.baixo #lob .btn{min-height:38px;padding:4px 12px}.baixo #rev.curto .btn{min-height:52px}.baixo #rev.curto p{display:none}
 .panel .dica{font-size:13px;font-weight:600;opacity:.8}
 .pair{display:flex;gap:6px;justify-content:center}.pair .card{width:56px}
 #shout{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:25}
@@ -170,14 +178,14 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 .vagas{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.vaga{display:flex;align-items:center;gap:10px;background:#fff;color:var(--ink);border-radius:14px;padding:8px 12px;text-align:left;border:3px dashed #d8c69a;min-width:min(250px,80vw)}.vaga.tem{border:3px solid #1c9a4d;background:#dff5e4}.vaga b{flex:1;line-height:1.15;overflow-wrap:anywhere}.vaga small{display:block;font-weight:500;opacity:.8}.vaga .btn{padding:4px 12px;font-size:15px;min-height:40px}.win .vaga .btn.wht{color:var(--ink)}
 .prox{display:flex;align-items:center;gap:12px;background:#fff2;border-radius:16px;padding:10px 16px;max-width:520px;text-align:left}.prox p{margin:0}.prox .tro{font-size:26px;min-width:1.6em;text-align:center;font-variant-numeric:tabular-nums}.win .box{text-align:left;color:var(--ink)}.win .box p{margin:0;font-size:15px;font-weight:700}.over{place-items:safe center!important}.win.comp{gap:10px}.win.comp h2{font-size:clamp(26px,4.4vw,38px)}.win.comp .avs2 svg{width:58px}.win.comp .big{display:none}.win.comp .box{padding:10px}.win.comp .pls{gap:6px}.win.comp .pl{padding:5px 10px}
 @media(min-width:900px){.win.comp .box{width:min(720px,100%)}.win.comp .pls{grid-template-columns:1fr 1fr}}
-.over{position:fixed;inset:0;background:#2a0703d9;z-index:40;display:grid;place-items:center;padding:16px;overflow:auto}
+.over{position:fixed;inset:0;background:#2a0703d9;z-index:40;display:grid;place-items:center;padding:calc(16px + var(--st)) 16px calc(16px + var(--sb));overflow:auto}
 .box{background:var(--cream);border-radius:22px;padding:18px;width:min(480px,100%);display:grid;gap:12px;box-shadow:0 0 0 4px var(--ink)}
 .box h2{font-size:26px;color:var(--red)}.box p{margin:0}.box ul{margin:0;padding-left:20px}
 .vols{background:#fff;border-radius:16px;padding:12px 14px 14px;display:grid;gap:4px}.vols label{display:flex;justify-content:space-between;font-weight:800;font-size:17px}.vols output{font-variant-numeric:tabular-nums;color:var(--red)}
 .vols input{-webkit-appearance:none;appearance:none;width:100%;height:36px;margin:0;background:none;cursor:pointer;border:0;padding:0;box-shadow:none}.vols input::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--yel) var(--v),#d9cfb8 var(--v))}.vols input::-moz-range-track{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--yel) var(--v),#d9cfb8 var(--v))}
 .vols input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-8px;border-radius:50%;background:var(--red);border:4px solid var(--ink)}.vols input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--red);border:4px solid var(--ink)}.vols input:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:10px}
 /* regras: título, abas e botão ficam parados, só o miolo rola */
-.box.regras{width:min(680px,100%);height:min(700px,calc(100vh - 32px));height:min(700px,calc(100dvh - 32px));grid-template-rows:auto auto 1fr auto;padding:16px}
+.box.regras{width:min(680px,100%);height:min(700px,calc(100vh - 32px));height:min(700px,calc(100dvh - 32px - var(--st) - var(--sb)));grid-template-rows:auto auto 1fr auto;padding:16px}
 .abas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.abas button{background:#fff;border-radius:12px;font-weight:800;font-size:16px;padding:4px;box-shadow:inset 0 0 0 2px #d8c69a}.abas button[aria-selected=true]{background:var(--red);color:#fff;box-shadow:none}
 .regras h2{font-size:clamp(20px,7vw,26px)}.regras :focus-visible{outline-color:var(--ink)}
 .rcorpo{overflow:auto;overscroll-behavior:contain;display:grid;gap:10px;align-content:start;border-radius:14px}.rcorpo.mais{-webkit-mask:linear-gradient(#000 calc(100% - 44px),#0003);mask:linear-gradient(#000 calc(100% - 44px),#0003)} /* mais: ainda tem texto embaixo */
@@ -187,7 +195,7 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 .vale{display:grid;gap:6px}.vale div{display:grid;grid-template-columns:1.2fr 1fr 1.3fr;align-items:center;gap:8px;background:var(--cream);border-radius:10px;padding:6px 12px;font-weight:700}.vale .cab{background:none;padding-block:0;font-size:14px;line-height:1.15}.vale b{font:400 20px/1.2 Chango,sans-serif;color:var(--red)}
 .rg ol{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:p}.rg li{counter-increment:p;display:grid;grid-template-columns:30px 1fr;gap:10px;line-height:1.35}.rg li::before{content:counter(p);width:30px;height:30px;border-radius:50%;background:var(--yel);display:grid;place-items:center;font-weight:800}
 @media(min-width:700px){.abas{grid-template-columns:repeat(6,1fr)}.box.regras{padding:20px}}
-@media(max-height:460px){.box.regras{gap:8px;padding:10px 14px;height:calc(100vh - 16px);height:calc(100dvh - 16px);margin-block:-8px}.regras h2{display:none}.abas{grid-template-columns:repeat(6,1fr)}.abas button{font-size:14px;min-height:38px}}
+@media(max-height:460px){.box.regras{gap:8px;padding:10px 14px;height:calc(100vh - 16px);height:calc(100dvh - 16px - var(--st) - var(--sb));margin-block:-8px}.regras h2{display:none}.abas{grid-template-columns:repeat(6,1fr)}.abas button{font-size:14px;min-height:38px}}
 #lob{bottom:12px}
 #lob .code{font:400 34px/1 Chango,sans-serif;color:var(--red);letter-spacing:.08em;user-select:text;-webkit-user-select:text}
 .win{color:#fff;text-align:center;display:grid;gap:18px;justify-items:center}
@@ -1095,31 +1103,33 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1).toUpperCase();
 /* ---------- tela cheia ---------- */
 /* o navegador só deixa entrar em tela cheia depois de um clique (pôr fullscreen no manifesto não muda isso no PC). No app a janela abre grande e o clique completa.
    Quem sai, pelo botão ou pelo Esc, fica sem até abrir o jogo outra vez */
-const podeTela=!inClaude&&!!document.fullscreenEnabled,cheiaJa=()=>!!document.fullscreenElement;
+/* no Android o app instalado já abre sem as barras (display do manifesto): aí não tem o que ligar nem desligar */
+const noCel=/Android|iPhone|iPad|Mobile/.test(navigator.userAgent),jaSemBarra=noCel&&matchMedia('(display-mode:fullscreen)').matches;
+const podeTela=!inClaude&&!!document.fullscreenEnabled&&!jaSemBarra,cheiaJa=()=>!!document.fullscreenElement;
 let jaFoi=false,avisou=false; // jaFoi: já entrou (ou a pessoa não quis) desta vez que o jogo abriu
 async function entraTela(){
   let e='';try{await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(x){e=x?.message||'sem motivo'}
   if(!e||cheiaJa()||avisou)return;avisou=true;
-  const t=document.createElement('div');t.className='avisotela';t.setAttribute('role','status');t.innerHTML=`Seu navegador não deixou entrar em tela cheia. Aperta <b>F11</b>.<small>${esc(e)}</small>`;document.body.append(t);setTimeout(()=>t.remove(),12000);
+  const t=document.createElement('div');t.className='avisotela';t.setAttribute('role','status');t.innerHTML=`Seu navegador não deixou entrar em tela cheia.${noCel?'':' Aperta <b>F11</b>.'}<small>${esc(e)}</small>`;document.body.append(t);setTimeout(()=>t.remove(),12000);
 }
 const semTela={get v(){try{return!!sessionStorage.getItem('truco.semtela')}catch{return false}},set v(x){try{x?sessionStorage.setItem('truco.semtela',1):sessionStorage.removeItem('truco.semtela')}catch{}}};
 function trocaTela(){avisou=false;if(cheiaJa()){semTela.v=true;document.exitFullscreen().catch(()=>{})}else{semTela.v=false;entraTela()}}
 if(podeTela){
   const b=$('bTela'),pinta=()=>{const on=cheiaJa(),t=on?'Sair da tela cheia':'Tela cheia';b.title=t;b.setAttribute('aria-label',t);
     b.innerHTML=`<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="${on?'M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6':'M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6'}" fill="none" stroke="#2b120c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`};
-  pinta();b.hidden=false;b.onclick=trocaTela;document.addEventListener('fullscreenchange',()=>{pinta();jaFoi=true});
-  if(!matchMedia('(display-mode:browser)').matches&&!/Android|iPhone|iPad|Mobile/.test(navigator.userAgent)&&!semTela.v){
+  pinta();b.hidden=false;b.onclick=trocaTela;document.addEventListener('fullscreenchange',()=>{pinta();jaFoi=true;setTimeout(()=>{if(V){layout();draw(true)}},400)}); // no celular a folga do furo da câmera chega um pouco depois
+  if(!matchMedia('(display-mode:browser)').matches&&!semTela.v){
     // uma vez só por aparelho: depois o navegador lembra do tamanho, e quem maximizou ou encolheu a janela não perde. Pede de sobra e o navegador
     // corta no tamanho da tela; não dá pra usar screen.width porque o Brave informa um valor falso
-    if(!LS.get('janela')){LS.set('janela',1);try{moveTo(-9999,-9999);resizeTo(9999,9999)}catch{}}
-    addEventListener('click',e=>{if(!jaFoi&&!cheiaJa()&&!semTela.v&&!e.target.closest?.('#bTela'))entraTela()},true);
+    if(!noCel&&!LS.get('janela')){LS.set('janela',1);try{moveTo(-9999,-9999);resizeTo(9999,9999)}catch{}}
+    addEventListener('click',e=>{if(!jaFoi&&!cheiaJa()&&!semTela.v&&!e.target.closest?.(noCel?'#bTela,input':'#bTela'))entraTela()},true);
   }
 }
 
 /* ---------- app instalado (manifest.webmanifest e sw.js) ---------- */
 if(!inClaude&&location.protocol.startsWith('http')&&'serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
-  const noApp=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true,iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,b=$('bApp');let convite=null;
+  const noApp=matchMedia('(display-mode:standalone)').matches||jaSemBarra||navigator.standalone===true,iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,b=$('bApp');let convite=null;
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;b.hidden=false});
   addEventListener('appinstalled',()=>{convite=null;b.hidden=true});
   if(iOS&&!noApp)b.hidden=false; // no iPhone o site não pode abrir a instalação, só ensinar
@@ -1140,26 +1150,29 @@ if(!inClaude&&location.protocol.startsWith('http')&&'serviceWorker' in navigator
 let L={};
 function layout(){
   $('voo').innerHTML='';
-  const W=innerWidth,H=innerHeight,lob=V?.phase==='lobby',big=W>=900,k=big?Math.max(1,Math.min(1.35,H/760)):1,pe=!big&&!lob&&H>W;let hw=Math.min(big?140:104,W*.25,H*.16);const top=!big?66+46:lob?52*k+16:42*k+10,gap=lob?70*k:56*k+50;
+  const cs=getComputedStyle(document.documentElement),folga=n=>parseFloat(cs.getPropertyValue(n))||0,st=folga('--st');
+  const W=innerWidth,H=innerHeight-folga('--sb'),lob=V?.phase==='lobby',big=W>=900||W>=560&&W>H*1.4,baixo=big&&H<480; // baixo: celular deitado. Usa o arranjo do PC, com tudo menor
+  const k=baixo?lob?.8:.66:big?Math.max(1,Math.min(1.35,H/760)):1,pe=baixo?46:66,empe=!big&&!lob&&H>W;
+  let hw=Math.min(big?140:104,W*.25,H*.16);
+  const top=st+(!big?66+46:lob?52*k+16:42*k+(baixo?4:10)),gap=lob?70*k:56*k+(baixo?26:50),maxL=Math.min(W-92,520);
   /* celular em pé: a altura que sobra embaixo da mesa vai um pouco pras cartas da mão e o resto pra mesa, que estica pra baixo */
-  if(pe)hw=Math.max(hw,Math.min(140,W*.285,hw+(H-top-gap-66-hw*1.4-Math.min(W-92,520))*.25));
-  const bot=lob?(big?10:Math.min(345,H*.49)):hw*1.4+66;
-  const livre=H-top-bot-gap,maxL=Math.min(W-92,520);
-  const T=pe?Math.max(170,Math.min(livre,maxL*1.4)):Math.max(170,Math.min(W-92*k,livre,lob&&big?Math.min(530,W-380-150*k):big?680:520));
+  if(empe)hw=Math.max(hw,Math.min(140,W*.285,hw+(H-top-gap-pe-hw*1.4-maxL)*.25));
+  const bot=lob?(big?10:Math.min(345,H*.49)):hw*1.4+pe,livre=H-top-bot-gap;
+  const T=empe?Math.max(170,Math.min(livre,maxL*1.4)):Math.max(baixo?120:170,Math.min(W-92*k,livre,lob&&big?Math.min(530,W-(baixo?330:380)-150*k):big?680:520));
   /* no PC sobra lado e falta altura: a mesa estica na largura, até onde os cards da direita deixam */
-  const TW=pe?Math.min(maxL,T*1.3):big&&!lob?Math.max(T,Math.min(T*1.55,W-2*(Math.min(330,W*.27)+18+70*k))):T,larga=!pe&&TW>T*1.2,u=Math.min(T,TW)/400;
+  const TW=empe?Math.min(maxL,T*1.3):big&&!lob?Math.max(T,Math.min(T*(baixo?1.9:1.55),W-2*(Math.min(330,W*.27)+18+(baixo?44:70*k)))):T,larga=!empe&&TW>T*1.2,u=Math.min(T,TW)/400;
   /* cartas jogadas, no celular em pé: em cruz se a mesa é alta. Mesa baixa: as do meio ficam lado a lado, meio encavaladas, sem tampar o canto de nenhuma */
   const cruz=Math.min(TW*.25,(T-124)/3,(W/2-80)/1.5,hw*.8),junta=Math.max(80*u,Math.min(TW*.25,(T-120)/2.2,(W/2-77)/1.8,hw*.8));
-  L={W,H,hw,T,TW,k,larga,pe,u,junta:pe&&junta>cruz,cx:lob&&big?W/2-190:W/2,cy:top+livre/2,cw:pe?Math.max(cruz,junta):T*(larga?.2:.175)};
+  L={W,H,hw,T,TW,k,larga,pe,empe,u,junta:empe&&junta>cruz,cx:lob&&big?(baixo?(W-310)/2:W/2-190):W/2,cy:top+livre/2,cw:empe?Math.max(cruz,junta):T*(baixo?.27:larga?.2:.175)};
   const t=$('table').style;t.width=TW+'px';t.height=T+'px';t.left=L.cx-TW/2+'px';t.top=L.cy-T/2+'px';const vw=Math.round(TW/u),vh=Math.round(T/u),v=vw+'x'+vh;if($('table').dataset.v!==v){$('table').dataset.v=v;$('table').innerHTML=TABLE(vw,vh)}
   $('shout').style.cssText=`translate:${L.cx-W/2}px ${L.cy-H/2}px;--bw:${3*L.cy-12}px`; // os balões (Nossa!, Truco!, Cangou!) saem do meio da mesa, não da tela
-  document.body.classList.toggle('wide',big);document.body.style.setProperty('--k',k);$('hand').style.top=H-66-hw*1.4+'px';$('tip').style.top=H-66-hw*1.4-(big?46:42)+'px';
+  document.body.classList.toggle('wide',big);document.body.classList.toggle('baixo',baixo);document.body.style.setProperty('--k',k);$('hand').style.top=H-pe-hw*1.4+'px';$('tip').style.top=H-pe-hw*1.4-(baixo?27:big?46:42)+'px';
 }
 const DIR=[[0,1],[1,0],[0,-1],[-1,0]];
 const base=()=>V.phase==='lobby'?0:cur??V.mine[0]??0;
 const rel=s=>{const r=(s-base()+V.n)%V.n;return V.n===2?r*2:r};
 const seatXY=s=>{const[x,y]=DIR[rel(s)];const d=V.phase==='lobby'?0:10*L.k;return[L.cx+x*(L.TW/2+4-(L.larga?d:0)),L.cy+y*(L.T/2+4-d)]};
-const playXY=s=>{const[x,y]=DIR[rel(s)];return L.pe?L.junta?[L.cx+(x*1.32-y*.28)*L.cw,L.cy+y*L.cw*.42+2]:[L.cx+x*L.cw*1.06,L.cy+y*L.cw*.8-2]:[L.cx+x*L.TW*.29+(L.larga?y*L.T*.11:0),L.cy+y*L.T*(L.larga?.142:.155)-L.T*.005]};
+const playXY=s=>{const[x,y]=DIR[rel(s)];return L.empe?L.junta?[L.cx+(x*1.32-y*.28)*L.cw,L.cy+y*L.cw*.42+2]:[L.cx+x*L.cw*1.06,L.cy+y*L.cw*.8-2]:[L.cx+x*L.TW*.29+(L.larga?y*L.T*.11:0),L.cy+y*L.T*(L.larga?.142:.155)-L.T*.005]};
 addEventListener('resize',()=>{if(V){layout();draw(true)}});
 
 /* ---------- mostrar ---------- */
@@ -1550,7 +1563,7 @@ const piles=new Map();
 /* na canga cada um continua vendo a própria mão; com mais de uma pessoa no mesmo PC, começa escondida */
 let espia=null;const vendo=()=>pilha(V)&&V.phase!=='canga'&&(espia??V.mine.length===1);
 /* na hora de revelar, a mão vai pra esquerda e o botão fica do lado */
-function lado(){if(!vendo()||V.phase!=='play'||V.turn!==cur)return null;const hw=L.pe?Math.min(L.hw,L.W*.25):L.hw,m=V.hands[cur].length*hw*1.04,w=Math.min(330,L.W-m-36);return{x:L.cx-(w+16)/2,p:L.cx+(m+16)/2,w,hw}}
+function lado(){if(!vendo()||V.phase!=='play'||V.turn!==cur)return null;const hw=L.empe?Math.min(L.hw,L.W*.25):L.hw,m=V.hands[cur].length*hw*1.04,w=Math.min(L.pe<66?200:330,L.W-m-36);return{x:L.cx-(w+16)/2,p:L.cx+(m+16)/2,w,hw}}
 function drawPiles(full){
   const on=pilha(V),fresh=on&&!piles.size&&!full&&V.phase==='canga';
   if(!on){for(const a of piles.values())a.forEach(e=>anim(e,[{opacity:1},{opacity:0}],{duration:250}).finished.then(()=>e.remove(),()=>e.remove()));piles.clear();return}
@@ -1560,7 +1573,7 @@ function drawPiles(full){
     if(!a){a=[];piles.set(s,a);
       for(let i=0;i<n;i++){const e=document.createElement('div'),rot=((s*31)%13)-6+(i?-7:5),ox=i?-L.cw*.05:L.cw*.07;
         e.className='card pile';e.innerHTML=cardSVG('');e.style.cssText=`width:${L.cw}px;left:${x-L.cw/2+ox}px;top:${y-L.cw*.7}px;transform:rotate(${rot}deg)`;$('played').append(e);a.push(e);
-        if(fresh){const mine=s===cur,[sx,sy]=mine?[L.cx+(i?-.5:.5)*L.hw,L.H-66-L.hw*.7]:seatXY(s),z=mine?L.hw/L.cw:.5,t=1250+((s-V.turn+V.n)%V.n)*170+i*330;
+        if(fresh){const mine=s===cur,[sx,sy]=mine?[L.cx+(i?-.5:.5)*L.hw,L.H-L.pe-L.hw*.7]:seatXY(s),z=mine?L.hw/L.cw:.5,t=1250+((s-V.turn+V.n)%V.n)*170+i*330;
           anim(e,[{transform:`translate(${sx-x}px,${sy-y}px) rotate(${mine?0:rot-120}deg) scale(${z})`,opacity:mine?1:0,easing:'cubic-bezier(.3,.1,.4,1)'},{transform:`translate(0,-16px) rotate(${rot}deg) scale(1.25)`,opacity:1,offset:.75,easing:'ease-in'},{transform:`rotate(${rot}deg)`,opacity:1}],{duration:480,delay:t});
           setTimeout(()=>S.card(),t+440)}}
     }
@@ -1707,7 +1720,7 @@ function drawPanel(){
     h=`<div class="panel" style="${up}"><h2>Família real!</h2><p>Só figura na mão. Mostra pra todo mundo e troca as três?</p><div class="row"><button class="btn red" data-p="ry">Mostrar e trocar<kbd>A</kbd></button><button class="btn wht" data-p="rn">Ficar com elas<kbd>C</kbd></button></div></div>`;
   }else if(V.phase==='play'&&pilha(V)&&V.turn===cur){
     const ld=lado(),curto=ld&&ld.w<230;
-    h=`<div class="panel ${curto?'curto':''}" id="rev" style="bottom:${ld?74:82+L.hw*.2}px${ld?`;left:${ld.p}px;width:${ld.w}px`:''}"><p>${curto?'Sua vez!':(V.plays.length?'Sua vez!':'Você cangou, começa por você!')+' '+(V.hands[cur].length>1?'A mais forte tá embaixo.':'É a sua última carta.')}</p><button class="btn red" data-p="v">REVELAR<kbd>R</kbd></button></div>`;
+    h=`<div class="panel ${curto?'curto':''}" id="rev" style="bottom:${ld?L.pe+8:82+L.hw*.2}px${ld?`;left:${ld.p}px;width:${ld.w}px`:''}"><p>${curto?'Sua vez!':(V.plays.length?'Sua vez!':'Você cangou, começa por você!')+' '+(V.hands[cur].length>1?'A mais forte tá embaixo.':'É a sua última carta.')}</p><button class="btn red" data-p="v">REVELAR<kbd>R</kbd></button></div>`;
   }
   if(!h&&!V.mine.length&&V.phase!=='match'){const eu=meuPl(),o=eu&&!eu.par&&V.pl.find(p=>p.quer===eu.k);
     if(o)h=`<div class="panel" style="bottom:78px"><h2>${esc(o.name)} te chamou!</h2><p>Fecha dupla pra entrar na próxima?</p><div class="row"><button class="btn red" data-pl="chama.${o.k}">Fechar dupla</button><button class="btn wht" data-pl="recusa.${o.k}">Agora não</button></div></div>`}
