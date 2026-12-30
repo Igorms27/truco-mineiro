@@ -134,6 +134,8 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 #acts{position:absolute;left:8px;right:8px;bottom:10px;display:flex;gap:8px;justify-content:center;z-index:14}
 #acts .btn{font-size:16px;padding:6px 14px}
 #acts .truco{font:400 19px/1 Chango,sans-serif;padding:6px 20px}
+#acts .des{display:flex;align-items:center;gap:6px}#acts .des svg{flex:none}#desiste .panel{z-index:15;width:min(380px,calc(100% - 20px));padding:12px 14px}#desiste p{line-height:1.25}
+@media(max-width:480px){#acts{gap:6px}#acts .btn:not(.treco){padding:6px 10px;line-height:1.05}#acts .des{flex-direction:column;gap:1px;padding:4px 7px!important;font-size:12px!important}#acts .truco{font-size:17px}}
 #acts .on{background:#2b120c;color:#fff}
 #tip{position:absolute;left:0;right:0;text-align:center;z-index:9;pointer-events:none}
 #tip>span{background:#2b120ce0;color:#fff;font-weight:700;border-radius:12px;padding:3px 14px;display:inline-flex;align-items:center;gap:8px}
@@ -255,7 +257,7 @@ button.btn:not(:disabled):active{translate:0;box-shadow:0 1px 0 var(--s)}
   <div id="tip"><span></span></div><div id="hand"></div>
   <div id="bubs"></div><div id="voo" aria-hidden="true"></div>
 </div>
-  <div id="hud"></div><div id="acts"></div><div id="panel"></div><div id="falas"></div><div id="folia"></div><div id="shout"></div>
+  <div id="hud"></div><div id="acts"></div><div id="panel"></div><div id="falas"></div><div id="desiste"></div><div id="folia"></div><div id="shout"></div>
 </main>
 <div id="modal"></div>
 
@@ -279,7 +281,7 @@ const fx=(g,o)=>{g.fx.push({i:++g.fi,...o});if(g.fx.length>6)g.fx.shift()};
 function deal(g){
   const d=embaralha(baralho(g.full));g.seats.forEach(p=>{if(p)delete p.wait});g.troca=null;g.jog=[];g.pl.filter(p=>p.off).forEach(p=>tira(g,p));g.pl.forEach(p=>p.pal=0);
   g.first=(g.first+1)%g.n;g.turn=g.first;g.hands=[0,1,2,3].map(s=>s<g.n?d.splice(0,3):[]);g.deck=d;g.out=[];g.fam=[];g.vis=[];g.real=-1;g.shown=null;
-  g.plays=[];g.tricks=[];g.pend=g.prop=null;g.last=-1;g.win=-1;g.res=null;g.hid++;
+  g.plays=[];g.tricks=[];g.pend=g.prop=g.des=null;g.last=-1;g.win=-1;g.res=null;g.hid++;
   const t=[g.score[0]===11,g.score[1]===11];g.iron=t[0]&&t[1];g.ten=g.iron?-1:t[0]?0:t[1]?1:-1;
   g.lvl=0;g.phase='deal';if(g.iron)fx(g,{t:'iron'});
 }
@@ -311,7 +313,7 @@ const revOk=g=>[0,1].every(t=>g.rev?.[t]||!temGente(g,t));
 function start(g){g.pl.forEach(p=>p.vaga=p.passou=0);g.rev=[0,0];g.score=[0,0];g.first=g.first<0?dado(g.n):g.first;deal(g)}
 function endHand(g,t,pts,why){
   if(t>=0){g.score[t]=Math.min(12,g.score[t]+pts);g.pl.forEach(p=>{if(p.pal===t+1)p.pt=(p.pt||0)+pts})} // acertou o palpite: leva os tentos da mão
-  g.res={t,pts,why};g.phase='hand';g.pend=null;
+  g.res={t,pts,why};g.phase='hand';g.pend=g.des=null;
 }
 const handWinner=k=>{ // null: continua; -1: ninguém
   const [a,b,c]=k;if(k.length<2)return null;
@@ -353,6 +355,18 @@ function play(g,s,c,cov){
   if(g.plays.length===g.n||decidida(g)){if(g.iron||cangada(g))g.phase='flip';else closeTrick(g)}else g.turn=(g.turn+1)%g.n;
   return true;
 }
+/* desistir da mão: o outro time leva o que ela tá valendo. O parceiro precisa concordar; robô, quem caiu ou cadeira do mesmo aparelho acompanha.
+   g.des: pedido da dupla {s, r: rodada, nao: o parceiro recusou}. O outro time não fica sabendo do pedido */
+const podeDesistir=(g,s)=>!g.iron&&['play','canga'].includes(g.phase)&&s!==null&&s<g.n;
+const socio=(g,s)=>{const q=(s+2)%4,a=g.seats[s],b=g.seats[q];return g.n===4&&!isBot(g,q)&&!isBot(g,s)&&a.id!==b.id?q:-1};
+const pedido=g=>g.des&&socio(g,g.des.s)>=0?g.des:null;
+function desiste(g,s,a){
+  const d=pedido(g),q=socio(g,s);if(a.k==='volta'){if(d?.s!==s||d.nao)return false;g.des=null;return'soft'}
+  if(!podeDesistir(g,s)||a.h!==g.hid||a.l!==g.lvl)return false; // a tela tava velha: a mão ou o valor já mudou
+  if(d&&!d.nao&&d.s===q){if(!a.y){g.des={...d,r:g.tricks.length,nao:1};return'soft'}}
+  else{if(!a.y||d&&d.s===s&&(!d.nao||d.r===g.tricks.length))return false;if(q>=0){g.des={s,r:g.tricks.length};return'soft'}}
+  fx(g,{t:'say',s,x:pick(['Essa não dá...','Joga a próxima!','Pode levar...'])});endHand(g,1-team(s),VAL[g.lvl],'des');return true;
+}
 /* truco e mão de onze: a dupla decide junta. Um fala o que quer (g.prop) e o parceiro confirma; se ele quiser outra coisa, a proposta vira a dele e volta pro primeiro.
    Parceiro robô (ou que caiu) acompanha a pessoa. respondem: de quem falta resposta, começando pelo próximo da vez */
 const respondem=g=>{
@@ -369,7 +383,7 @@ function opina(g,s,r){
 }
 function raise(g,s){
   if(!canRaise(g,s))return false;
-  g.prop=null;g.pend={lvl:g.lvl+1,by:s};g.last=team(s);g.phase='reply';fx(g,{t:'call',s,l:g.lvl+1,x:pick(GRITO[g.lvl+1])});return true;
+  g.prop=g.des=null;g.pend={lvl:g.lvl+1,by:s};g.last=team(s);g.phase='reply';fx(g,{t:'call',s,l:g.lvl+1,x:pick(GRITO[g.lvl+1])});return true;
 }
 function reply(g,s,r){
   if(g.phase!=='reply'||team(s)===team(g.pend.by))return false;
@@ -594,6 +608,7 @@ function act(g,cid,a,host){
     case'palpite':{const e=na(g,a.k);if(!e||e.id!==cid||!palpita(g)||a.p!==0&&a.p!==1)return false;e.pal=e.pal===a.p+1?0:a.p+1;return'soft'}
     case'play':return own&&play(g,s,g.iron?g.hands[s][a.k|0]:a.c,!!a.cov);
     case'raise':return own&&raise(g,s);
+    case'des':return own&&desiste(g,s,a);
     case'reply':return own&&g.phase==='reply'&&opina(g,s,String(a.r));
     case'ten':return own&&g.phase==='ten'&&opina(g,s,a.y?'y':'n');
     case'real':return own&&royal(g,s,!!a.y);
@@ -622,6 +637,7 @@ function viewFor(g,cid){
   v.troca=g.phase==='match'&&g.troca?{t:g.troca.t,ks:g.troca.ks,left:Math.max(0,g.troca.end-Date.now())}:null;
   // a conversa da dupla só aparece pra dupla
   v.prop=g.prop&&mine.some(m=>team(m)===team(g.prop.s))?g.prop:null;
+  const d=pedido(g);v.des=d&&mine.some(m=>team(m)===team(d.s))?d:null;v.so=mine.length&&socio(g,mine[0])<0?1:0; // so: desiste sem perguntar pra ninguém
   v.hands=g.hands.map((h,s)=>see(s)?h:h.length);v.plays=g.plays.map(p=>p.cov?{s:p.s,cov:1}:{s:p.s,c:p.c,cov:0});
   return v;
 }
@@ -1150,7 +1166,7 @@ function draw(full){
   const nh=!P||P.hid!==V.hid;if(nh){cover=false;espia=null}
   if(!canCover(V))cover=false;
   drawHud();drawFeijao(full);drawSeats();drawPiles(full||turned);drawPlays(full||turned);const novas=P?.phase==='show'&&V.phase!=='show'&&P.shown?.s===cur;if(V.phase==='show'&&P?.phase!=='show')S.win();
-  drawHand(nh&&V.phase==='deal'||novas);drawActs();drawPanel();drawFolia();drawModal();events();relogio();
+  drawHand(nh&&V.phase==='deal'||novas);drawActs();drawPanel();drawDes();drawFolia();drawModal();events();relogio();
   if(V.phase==='play'&&nd.includes(V.turn)&&(P?.turn!==V.turn||P?.phase!=='play'))S.turn();
   if(V.prop&&respondem(V).includes(cur)&&P?.prop?.s!==V.prop.s)S.turn(); // o parceiro falou, falta você
 }
@@ -1588,19 +1604,40 @@ let actK='';
 function drawActs(){
   const a=$('acts');if(V.phase==='lobby'||!V.mine.length||curtain||cur===null){const h=V.phase!=='lobby'&&!V.mine.length?assistindo():'';if(h!==actK||!h){actK=h;a.innerHTML=h}return}actK='';
   const cr=canRaise(V,cur);
-  a.innerHTML=`<button class="btn wht" data-a="say">Falar<kbd>F</kbd></button><button class="btn red truco" data-a="raise" ${cr?'':'disabled'}>${CALL[Math.min(4,V.lvl+1)]}!<kbd>T</kbd></button>${pilha(V)?`<button class="btn wht" data-a="ver" title="Só você vê a sua mão" ${V.phase==='canga'?'disabled':''}>${vendo()||V.phase==='canga'&&V.mine.length===1?'Esconder mão':'Ver mão'}<kbd>E</kbd></button>`:`<button class="btn wht ${cover?'on':''}" data-a="cov" aria-pressed="${cover}" ${canCover(V)&&V.turn===cur?'':'disabled'}>Esconder<kbd>E</kbd></button>`}`;
+  a.innerHTML=`<button class="btn wht" data-a="say">Falar<kbd>F</kbd></button><button class="btn red truco" data-a="raise" ${cr?'':'disabled'}>${CALL[Math.min(4,V.lvl+1)]}!<kbd>T</kbd></button>${pilha(V)?`<button class="btn wht" data-a="ver" title="Só você vê a sua mão" ${V.phase==='canga'?'disabled':''}>${vendo()||V.phase==='canga'&&V.mine.length===1?'Esconder mão':'Ver mão'}<kbd>E</kbd></button>`:`<button class="btn wht ${cover?'on':''}" data-a="cov" aria-pressed="${cover}" ${canCover(V)&&V.turn===cur?'':'disabled'}>Esconder<kbd>E</kbd></button>`}${V.iron?'':`<button class="btn wht des" data-a="des" ${podeDesistir(V,cur)&&!desParado()?'':'disabled'}>${BANDEIRA}<span>Desistir</span><kbd>D</kbd></button>`}`;
 }
-$('acts').onclick=e=>{if(farraClique(e))return;const a=e.target.closest('[data-a]')?.dataset.a;if(a==='pl')return plateia();if(a==='raise')send({t:'raise',s:cur});if(a==='cov'){cover=!cover;drawHand();drawActs()}if(a==='ver'){espia=!vendo();drawHand();drawActs();drawPanel()}if(a==='say'){phrases=!phrases;drawFalas()}};
+/* desistir da mão: primeiro confirma na própria tela, depois o parceiro concorda */
+const BANDEIRA='<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2v14.500" stroke="#2b120c" stroke-width="2.400" stroke-linecap="round"/><path d="M5 2.800q3-1.600 5.500 0t5.500 0v7q-3 1.600-5.500 0t-5.500 0z" fill="#fff" stroke="#2b120c" stroke-width="1.800" stroke-linejoin="round"/></svg>';
+const tentos=n=>`${n} ponto${n>1?'s':''}`,desParado=()=>V.des&&(!V.des.nao||V.des.s===cur&&V.des.r===V.tricks.length); // já tem pedido, ou o parceiro acabou de recusar o meu
+let desM=null;
+function desistir(){
+  if(!podeDesistir(V,cur)||desParado())return;const s=cur,h=V.hid,l=V.lvl,q=V.so?null:V.seats[(s+2)%4];
+  modal(`<h2>Desistir da rodada?</h2><p>Eles ganham <b>${tentos(VAL[l])}</b>${V.score[1-team(s)]+VAL[l]>=12?' e <b>levam a partida</b>':''}.${q?` ${esc(q.name)} precisa concordar.`:''}</p><button class="btn red" data-i="s">Desistir</button><button class="btn wht" data-i="x">Continuar jogando</button>`,b=>{closeM();if(b.dataset.i==='s')send({t:'des',s,y:1,h,l})});
+  desM=$('modal').firstChild;
+}
+let desK='',desNao='';
+function drawDes(){
+  if(desM){if(!desM.isConnected)desM=null;else if(!podeDesistir(V,cur)||desParado()){desM=null;closeM()}}
+  const el=$('desiste'),d=V.des,ld=lado(),on=d&&!curtain&&podeDesistir(V,cur);let h='';
+  if(on){const nm=esc(V.seats[(cur+2)%4].name),k=[V.hid,d.r,d.s].join(),b=(t,c,x,y)=>`<button class="btn ${c}" data-d="${x}">${t}${y?`<kbd>${y}</kbd>`:''}</button>`;
+    if(d.nao){if(d.s===cur&&desNao!==k){h=`<p><b>${nm}</b> quer continuar jogando.</p>`;setTimeout(()=>{desNao=k;if(V)drawDes()},3500)}}
+    else h=d.s===cur?`<p>Esperando <b>${nm}</b> concordar em desistir…</p><div class="row">${b('Deixa, vou jogar','wht','volta')}</div>`
+     :`<p><b>${nm}</b> quer desistir da rodada. Eles ganham <b>${tentos(VAL[V.lvl])}</b>${V.score[1-team(cur)]+VAL[V.lvl]>=12?' e <b>levam a partida</b>':''}.</p><div class="row">${b('Desistir','red','s','A')}${b('Continuar','wht','n','C')}</div>`;
+    if(h)h=`<div class="panel" style="bottom:${V.phase==='play'&&pilha(V)&&V.turn===cur&&!ld?230+L.hw*.2:78+L.hw*1.45}px">${h}</div>`}
+  if(h===desK)return;const abriu=!desK;desK=h;el.innerHTML=h;if(h&&abriu){if(d.s!==cur)S.turn();anim(el.firstChild,[{transform:'translateY(40px) scale(.8)',opacity:0},{}],{duration:220,easing:'cubic-bezier(.3,1.6,.5,1)'})}
+}
+$('desiste').onclick=e=>{const k=e.target.closest('[data-d]')?.dataset.d;if(k)send(k==='volta'?{t:'des',s:cur,k}:{t:'des',s:cur,y:k==='s'?1:0,h:V.hid,l:V.lvl})};
+$('acts').onclick=e=>{if(farraClique(e))return;const a=e.target.closest('[data-a]')?.dataset.a;if(a==='pl')return plateia();if(a==='des')desistir();if(a==='raise')send({t:'raise',s:cur});if(a==='cov'){cover=!cover;drawHand();drawActs()}if(a==='ver'){espia=!vendo();drawHand();drawActs();drawPanel()}if(a==='say'){phrases=!phrases;drawFalas()}};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&M&&!$('home').hidden)closeM()}); // na entrada, Esc fecha a janela aberta
-addEventListener('keydown',e=>{ // atalhos: 1 2 3 joga, T truco, E esconde, F fala, A aceita, C corre
+addEventListener('keydown',e=>{ // atalhos: 1 2 3 joga, T truco, E esconde, F fala, D desiste, A aceita, C corre
   if(!V||$('game').hidden||e.target.matches('input')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   const k=e.key.toLowerCase();if(k==='escape'){if(M)closeM();else if(phrases){phrases=false;drawFalas()}else if(arma!==null){arma=null;drawActs()}else if(aba)abre(null);return}
   if(M||curtain||fila)return;const q=x=>document.querySelector(x+':not(:disabled)')?.click();
   if('123'.includes(k)&&k)$('hand').children[k-1]?.click();
   else if(k==='r')q('#panel [data-p=v]');
   else if(k==='t')V.phase==='reply'?q('#panel [data-p=r]'):q('#acts [data-a=raise]');
-  else if(k==='e')q('#acts [data-a=cov],#acts [data-a=ver]');else if(k==='f')q('#acts [data-a=say]');
-  else if(k==='a')q('#panel [data-p=y],#panel [data-p=ty],#panel [data-p=ry]');else if(k==='c')q('#panel [data-p=n],#panel [data-p=tn],#panel [data-p=rn]')});
+  else if(k==='e')q('#acts [data-a=cov],#acts [data-a=ver]');else if(k==='f')q('#acts [data-a=say]');else if(k==='d')q('#acts [data-a=des]');
+  else if(k==='a')q('#panel [data-p=y],#panel [data-p=ty],#panel [data-p=ry],#desiste [data-d=s]');else if(k==='c')q('#panel [data-p=n],#panel [data-p=tn],#panel [data-p=rn],#desiste [data-d=n]')});
 let pk='',fk='',dk='';
 /* as falas ficam à parte: dá pra falar com qualquer outro painel aberto, até decidindo o truco.
    No PC abrem coladas à esquerda do botão Falar, sem cobrir a mão */
@@ -1708,7 +1745,7 @@ function events(){
     if(e.t==='troca'){shout('TROCOU!',e.x+((e.q||V.n/2)>1?' entraram':' entrou'),`var(--t${team(e.s)})`,1700);S.good()}
     if(e.t==='iron'){shout('FERRO!','11 a 11, tudo no escuro','#3a3f47',2000);S.call();shake(9)}}
   if(V.phase==='hand'&&P?.phase!=='hand'){const r=V.res,my=team(base()),ok=r.t===my,sp=!V.mine.length;
-    setTimeout(()=>shout(r.t<0?'Empate!':sp?(r.t?'Verde':'Azul')+'!':ok?'Nossa!':'Deles!',r.t<0?'ninguém marca':`+${r.pts}`+(r.why==='run'?', correram':''),r.t<0?'#6b5a48':`var(--t${r.t})`,1700),450);
+    setTimeout(()=>shout(r.t<0?'Empate!':sp?(r.t?'Verde':'Azul')+'!':ok?'Nossa!':'Deles!',r.t<0?'ninguém marca':`+${r.pts}`+(r.why==='run'?', correram':r.why==='des'?V.n===2?', desistiu':', desistiram':''),r.t<0?'#6b5a48':`var(--t${r.t})`,1700),450);
     setTimeout(()=>r.t<0?0:ok||sp?S.good():S.bad(),450)}
 }
 /* ---------- menu e regras ---------- */
@@ -1739,6 +1776,7 @@ const REGRAS=[
   ['Como se ganha','<p>Cada um recebe 3 cartas. Quem ganha <b>duas das três rodadas</b> leva a mão.</p><p>A mão vale <b>1 ponto</b>. Ganha o jogo quem chegar a <b>12</b>.</p>'],
   ['Empatou depois da primeira?','<p>Se alguém já levou a primeira rodada e outra empata, ganha quem levou a primeira.</p><p>Se foi a primeira que empatou, é canga. Veja a aba Canga.</p>'],
   ['Esconder a carta','<p>Da segunda rodada em diante, dá pra jogar a carta virada. Ela perde de qualquer uma.</p>'],
+  ['Desistir da rodada','<p>As cartas não ajudam? Na mão em andamento, dá pra desistir a qualquer hora. O outro time ganha o que ela tá valendo.</p><p>Na dupla, <b>o parceiro precisa concordar</b>, e o outro time não vê o pedido. Na mão de ferro não vale.</p>'],
   ['Mão decidida acaba na hora','<p>Se, pelas cartas que já saíram, ninguém mais consegue virar, não precisa esperar o resto jogar.</p><p>Exemplo: sua dupla levou a primeira e jogou o zap na segunda.</p>']]],
 ['Truco',()=>[
   ['Quanto vale',`<div class="vale"><div class="cab"><span>Pedido</span><span>A mão vale</span><span>Se correr, o outro time ganha</span></div>${[1,2,3,4].map(l=>`<div><span>${CALL[l][0]+CALL[l].slice(1).toLowerCase()}</span><b>${VAL[l]}</b><b>${VAL[l-1]}</b></div>`).join('')}</div>`],
