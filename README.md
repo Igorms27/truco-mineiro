@@ -12,6 +12,15 @@ Truco mineiro no navegador, pra 2 ou 4 pessoas, com robôs nas cadeiras vazias. 
 
 A partida roda no navegador de quem criou a mesa. Se essa pessoa sair ou cair, outra da mesa assume em uns 15 segundos.
 
+## Instalar como app
+
+O jogo instala no celular e no computador, e abre em tela própria, sem a barra do navegador.
+
+- **Android e computador (Chrome ou Edge):** abre o link e clica em **Instalar o app**, na primeira tela.
+- **iPhone e iPad:** abre no Safari, toca em **Compartilhar** e em **Adicionar à Tela de Início**.
+
+O app se atualiza sozinho junto com o site: ele busca a versão publicada toda vez que abre. Se sair versão nova com o app aberto, ele troca na primeira tela, nunca no meio da partida. Sem internet, abre com a última versão baixada e dá pra jogar só no aparelho.
+
 ## Regras da mesa
 
 - Baralho vazio (28 cartas) por padrão, com opção de baralho cheio.
@@ -36,7 +45,7 @@ A partida roda no navegador de quem criou a mesa. Se essa pessoa sair ou cair, o
 
 ## Código
 
-Tudo está em `index.html`: regras, desenhos e tela. A conexão entre os jogadores usa [PeerJS](https://peerjs.com).
+Tudo está em `index.html`: regras, desenhos e tela. `manifest.webmanifest` e `sw.js` fazem o jogo instalar como app; não precisa mexer neles pra publicar versão nova. A conexão entre os jogadores usa [PeerJS](https://peerjs.com).
 
 ## Segurança das cartas
 

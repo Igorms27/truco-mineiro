@@ -12,7 +12,9 @@
 <link rel="icon" href="favicon.png" sizes="32x32" type="image/png">
 <link rel="icon" href="favicon.svg" sizes="any" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icone.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Chango&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Truco">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Chango&display=swap">
 <style>
 :root{color-scheme:light;--red:#a93226;--deep:#4a120c;--yel:#ffc41f;--cream:#fff6dc;--ink:#2b120c;--t0:#1b5fc2;--t1:#15803f}
 *{box-sizing:border-box;min-width:0}
@@ -244,6 +246,7 @@ button.btn:not(:disabled):active{translate:0;box-shadow:0 1px 0 var(--s)}
   <button class="btn red" id="bNew">Criar mesa pra galera</button>
   <form class="row" id="fJoin"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Código" aria-label="Código da mesa"><button class="btn wht">Entrar na mesa</button></form>
   <button class="btn wht" id="bSolo">Jogar só neste PC</button>
+  <button class="btn wht" id="bApp" hidden>Instalar o app</button>
   <div class="msg" id="hmsg" role="status"></div>
 </div></div><button id="bSobre">© 2026 Igor (Igorms27). Todos os direitos reservados.</button></main>
 
@@ -1068,6 +1071,27 @@ $('fJoin').onsubmit=e=>{e.preventDefault();const c=$('code').value.trim().toUppe
   enter(async()=>{isHost=false;code=c;V=P=null;cur=null;seen=null;net=await joinNet(c);if(ocupado(me.name)){net.close();net=null;setTimeout(()=>$('name').select(),50);throw Error(`Já tem ${me.name} nessa mesa. Escolhe outro nome.`)}},'Procurando a mesa…')};
 const old=cofre.ler();if(old?.G){$('bBack').hidden=false;$('bBack').textContent=old.code?'Voltar pra mesa '+old.code:'Continuar o jogo';$('bBack').onclick=()=>enter(()=>open(old.code,old.G).catch(async e=>{if(!e.outro)throw e;isHost=false;G=null;LS.set('mesa',null);net=await joinNet(old.code)}),'Voltando pra mesa…')}
 const h0=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h0))$('code').value=h0;
+addEventListener('hashchange',()=>{const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h)&&!$('home').hidden)$('code').value=h}); // abriu um convite com o app já aberto
+
+/* ---------- app instalado (manifest.webmanifest e sw.js) ---------- */
+if(!inClaude&&location.protocol.startsWith('http')&&'serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  const noApp=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true,iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,b=$('bApp');let convite=null;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;b.hidden=false});
+  addEventListener('appinstalled',()=>{convite=null;b.hidden=true});
+  if(iOS&&!noApp)b.hidden=false; // no iPhone o site não pode abrir a instalação, só ensinar
+  b.onclick=()=>{
+    if(convite){convite.prompt();convite=null;b.hidden=true;return}
+    ask('Instalar o app',[],'<ol style="text-align:left;margin:0;padding-left:22px"><li>Toque em <b>Compartilhar</b>, o quadrado com a seta pra cima. Se não aparecer, está dentro dos três pontinhos.</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li><li>Toque em <b>Adicionar</b>.</li></ol>')};
+  /* saiu versão nova com o jogo aberto: recarrega, mas só na primeira tela e sem ninguém digitando. Quem está na mesa pega a nova quando sair */
+  // lastModified vem sem fuso, e nem todo navegador usa o do aparelho: por isso a conta ignora os múltiplos de 15 minutos
+  const minha=Date.parse(document.lastModified),c0=$('code').value;let nova=0,tenta=0;
+  const livre=()=>!$('home').hidden&&!busy&&!M&&!/INPUT/.test(document.activeElement?.tagName)&&['',c0].includes($('code').value);
+  const troca=()=>{clearTimeout(tenta);if(!nova)return;if(!livre()){tenta=setTimeout(troca,3000);return}
+    try{const v=(sessionStorage.getItem('truco.novas')||'').split(' ');if(v.includes(''+nova))return;sessionStorage.setItem('truco.novas',[...v,nova].join(' '))}catch{return}location.reload()}; // uma vez só por versão, pra nunca ficar recarregando sem parar
+  const confere=async()=>{if(document.hidden)return;try{const r=await fetch('./',{method:'HEAD',cache:'no-store'}),d=r.ok?Date.parse(r.headers.get('last-modified')):0;if(d&&(d-minha)%9e5)nova=d}catch{}troca()};
+  addEventListener('visibilitychange',confere);addEventListener('online',confere);setInterval(confere,3e5);setTimeout(confere,5000);
+}
 
 /* ---------- posições ---------- */
 let L={};
