@@ -129,7 +129,7 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 /* a carta sobe, mas a área do mouse continua até onde ela estava: senão ela foge do mouse na beirada e fica piscando */
 #hand button{overflow:visible}#hand button svg{border-radius:9%/6.5%}
 #hand.my button:hover::after{content:'';position:absolute;inset:0 -3px -18px}
-#rev.curto{padding:10px}#rev.curto .btn{font-size:18px;padding:0 4px}
+#rev.curto{padding:10px}#rev.curto .btn{font-size:min(18px,4.3vw);padding:0 4px}
 #hand.mem button{cursor:default}
 #hand:not(.my):not(.mem) button{filter:brightness(.82)}
 #acts{position:absolute;left:8px;right:8px;bottom:10px;display:flex;gap:8px;justify-content:center;z-index:14}
@@ -750,13 +750,13 @@ ${h<.66?`<ellipse cy="-1" rx="27" ry="26" fill="${palha}"/><ellipse cy="-1" rx="
   const pinta=()=>{const m=innerHeight>innerWidth?[900,1600]:[1600,900];if(modo===m[0])return;modo=m[0];el.setAttribute('viewBox','0 0 '+m.join(' '));el.innerHTML=fazenda(...m)};
   pinta();addEventListener('resize',pinta);
 }
-const TABLE=w=>`<svg viewBox="0 0 ${w} 400" aria-hidden="true"><defs><linearGradient id="tg" x2="1" y2="1"><stop stop-color="#ffd543"/><stop offset="1" stop-color="#fbb50d"/></linearGradient><linearGradient id="bt" x2="1"><stop stop-color="#8a4a12"/><stop offset="1" stop-color="#4f2606"/></linearGradient></defs>
-<rect x="6" y="20" width="${w}" height="396" rx="40" fill="#2a070366"/><rect width="${w}" height="400" rx="38" fill="#c98600"/><rect width="${w}" height="393" rx="38" fill="#fff3cf"/><rect x="9" y="9" width="${w-18}" height="375" rx="31" fill="url(#tg)"/>
+const TABLE=(w,h)=>`<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><linearGradient id="tg" x2="1" y2="1"><stop stop-color="#ffd543"/><stop offset="1" stop-color="#fbb50d"/></linearGradient><linearGradient id="bt" x2="1"><stop stop-color="#8a4a12"/><stop offset="1" stop-color="#4f2606"/></linearGradient></defs>
+<rect x="6" y="20" width="${w}" height="${h-4}" rx="40" fill="#2a070366"/><rect width="${w}" height="${h}" rx="38" fill="#c98600"/><rect width="${w}" height="${h-7}" rx="38" fill="#fff3cf"/><rect x="9" y="9" width="${w-18}" height="${h-25}" rx="31" fill="url(#tg)"/>
 <path d="M9 150 150 9h70L9 220zM9 250 250 9h22L9 272z" fill="#fff" opacity=".16"/>
-<g opacity=".9" transform="translate(${w/2-200})"><ellipse cx="200" cy="196" rx="118" ry="76" fill="#d5301f"/><ellipse cx="200" cy="196" rx="109" ry="67" fill="none" stroke="#fff3cf" stroke-width="4"/><text x="200" y="207" text-anchor="middle" font-family="Chango,sans-serif" font-size="46" fill="#fff3cf">Truco</text><text x="200" y="232" text-anchor="middle" font-family="'Baloo 2',sans-serif" font-weight="800" font-size="18" fill="#ffd543">bem gelado, uai</text></g>
+<g opacity=".9" transform="translate(${w/2-200} ${h/2-200})"><ellipse cx="200" cy="196" rx="118" ry="76" fill="#d5301f"/><ellipse cx="200" cy="196" rx="109" ry="67" fill="none" stroke="#fff3cf" stroke-width="4"/><text x="200" y="207" text-anchor="middle" font-family="Chango,sans-serif" font-size="46" fill="#fff3cf">Truco</text><text x="200" y="232" text-anchor="middle" font-family="'Baloo 2',sans-serif" font-weight="800" font-size="18" fill="#ffd543">bem gelado, uai</text></g>
 <g transform="translate(${w-130})"><ellipse cx="69" cy="80" rx="31" ry="27" fill="#0002"/><circle cx="64" cy="70" r="28" fill="url(#bt)"/><circle cx="64" cy="70" r="19" fill="#6d380b"/><circle cx="64" cy="70" r="12" fill="#e8c65a"/><circle cx="64" cy="70" r="7" fill="#b88c22"/><path d="M44 58a24 24 0 0 1 14-11" stroke="#fff9" stroke-width="4" fill="none" stroke-linecap="round"/></g>
 <g transform="translate(${w-452} 36)"><ellipse cx="341" cy="85" rx="24" ry="21" fill="#0002"/><circle cx="337" cy="77" r="22" fill="#fff" opacity=".75"/><circle cx="337" cy="77" r="18" fill="#f2a516"/><circle cx="332" cy="73" r="9" fill="#fffbe8"/><circle cx="343" cy="80" r="8" fill="#fffbe8"/><circle cx="335" cy="84" r="6" fill="#fffbe8"/></g>
-<g transform="translate(${w-400})"><ellipse cx="342" cy="336" rx="34" ry="29" fill="#0002"/><circle cx="337" cy="328" r="31" fill="#fff"/><circle cx="337" cy="328" r="23" fill="#dfe6ea"/>${[[328,320,20],[343,318,80],[335,331,140],[348,332,30],[327,336,100],[340,343,60]].map(([x,y,a])=>`<g transform="rotate(${a} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="9" ry="5" fill="#c98a45"/><path d="M${x-7} ${y}h14" stroke="#8f5a22" stroke-width="1.3"/></g>`).join('')}</g></svg>`;
+<g transform="translate(${w-400} ${h-400})"><ellipse cx="342" cy="336" rx="34" ry="29" fill="#0002"/><circle cx="337" cy="328" r="31" fill="#fff"/><circle cx="337" cy="328" r="23" fill="#dfe6ea"/>${[[328,320,20],[343,318,80],[335,331,140],[348,332,30],[327,336,100],[340,343,60]].map(([x,y,a])=>`<g transform="rotate(${a} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="9" ry="5" fill="#c98a45"/><path d="M${x-7} ${y}h14" stroke="#8f5a22" stroke-width="1.3"/></g>`).join('')}</g></svg>`;
 </script>
 
 <script id="ui">
@@ -1140,12 +1140,18 @@ if(!inClaude&&location.protocol.startsWith('http')&&'serviceWorker' in navigator
 let L={};
 function layout(){
   $('voo').innerHTML='';
-  const W=innerWidth,H=innerHeight,lob=V?.phase==='lobby',big=W>=900,k=big?Math.max(1,Math.min(1.35,H/760)):1,hw=Math.min(big?140:104,W*.25,H*.16),bot=lob?(big?10:Math.min(345,H*.49)):hw*1.4+66;
-  const top=!big?66+46:lob?52*k+16:42*k+10,gap=lob?70*k:56*k+50,T=Math.max(170,Math.min(W-92*k,H-top-bot-gap,lob&&big?Math.min(530,W-380-150*k):big?680:520));
+  const W=innerWidth,H=innerHeight,lob=V?.phase==='lobby',big=W>=900,k=big?Math.max(1,Math.min(1.35,H/760)):1,pe=!big&&!lob&&H>W;let hw=Math.min(big?140:104,W*.25,H*.16);const top=!big?66+46:lob?52*k+16:42*k+10,gap=lob?70*k:56*k+50;
+  /* celular em pé: a altura que sobra embaixo da mesa vai um pouco pras cartas da mão e o resto pra mesa, que estica pra baixo */
+  if(pe)hw=Math.max(hw,Math.min(140,W*.285,hw+(H-top-gap-66-hw*1.4-Math.min(W-92,520))*.25));
+  const bot=lob?(big?10:Math.min(345,H*.49)):hw*1.4+66;
+  const livre=H-top-bot-gap,maxL=Math.min(W-92,520);
+  const T=pe?Math.max(170,Math.min(livre,maxL*1.4)):Math.max(170,Math.min(W-92*k,livre,lob&&big?Math.min(530,W-380-150*k):big?680:520));
   /* no PC sobra lado e falta altura: a mesa estica na largura, até onde os cards da direita deixam */
-  const TW=big&&!lob?Math.max(T,Math.min(T*1.55,W-2*(Math.min(330,W*.27)+18+70*k))):T,larga=TW>T*1.2;
-  L={W,H,hw,T,TW,k,larga,cx:lob&&big?W/2-190:W/2,cy:top+(H-top-bot-gap)/2,cw:T*(larga?.2:.175)};
-  const t=$('table').style;t.width=TW+'px';t.height=T+'px';t.left=L.cx-TW/2+'px';t.top=L.cy-T/2+'px';const vw=Math.round(400*TW/T);if($('table').dataset.w!=vw){$('table').dataset.w=vw;$('table').innerHTML=TABLE(vw)}
+  const TW=pe?Math.min(maxL,T*1.3):big&&!lob?Math.max(T,Math.min(T*1.55,W-2*(Math.min(330,W*.27)+18+70*k))):T,larga=!pe&&TW>T*1.2,u=Math.min(T,TW)/400;
+  /* cartas jogadas, no celular em pé: em cruz se a mesa é alta. Mesa baixa: as do meio ficam lado a lado, meio encavaladas, sem tampar o canto de nenhuma */
+  const cruz=Math.min(TW*.25,(T-124)/3,(W/2-80)/1.5,hw*.8),junta=Math.max(80*u,Math.min(TW*.25,(T-120)/2.2,(W/2-77)/1.8,hw*.8));
+  L={W,H,hw,T,TW,k,larga,pe,u,junta:pe&&junta>cruz,cx:lob&&big?W/2-190:W/2,cy:top+livre/2,cw:pe?Math.max(cruz,junta):T*(larga?.2:.175)};
+  const t=$('table').style;t.width=TW+'px';t.height=T+'px';t.left=L.cx-TW/2+'px';t.top=L.cy-T/2+'px';const vw=Math.round(TW/u),vh=Math.round(T/u),v=vw+'x'+vh;if($('table').dataset.v!==v){$('table').dataset.v=v;$('table').innerHTML=TABLE(vw,vh)}
   $('shout').style.cssText=`translate:${L.cx-W/2}px ${L.cy-H/2}px;--bw:${3*L.cy-12}px`; // os balões (Nossa!, Truco!, Cangou!) saem do meio da mesa, não da tela
   document.body.classList.toggle('wide',big);document.body.style.setProperty('--k',k);$('hand').style.top=H-66-hw*1.4+'px';$('tip').style.top=H-66-hw*1.4-(big?46:42)+'px';
 }
@@ -1153,7 +1159,7 @@ const DIR=[[0,1],[1,0],[0,-1],[-1,0]];
 const base=()=>V.phase==='lobby'?0:cur??V.mine[0]??0;
 const rel=s=>{const r=(s-base()+V.n)%V.n;return V.n===2?r*2:r};
 const seatXY=s=>{const[x,y]=DIR[rel(s)];const d=V.phase==='lobby'?0:10*L.k;return[L.cx+x*(L.TW/2+4-(L.larga?d:0)),L.cy+y*(L.T/2+4-d)]};
-const playXY=s=>{const[x,y]=DIR[rel(s)];return[L.cx+x*L.TW*.29+(L.larga?y*L.T*.11:0),L.cy+y*L.T*(L.larga?.142:.155)-L.T*.005]};
+const playXY=s=>{const[x,y]=DIR[rel(s)];return L.pe?L.junta?[L.cx+(x*1.32-y*.28)*L.cw,L.cy+y*L.cw*.42+2]:[L.cx+x*L.cw*1.06,L.cy+y*L.cw*.8-2]:[L.cx+x*L.TW*.29+(L.larga?y*L.T*.11:0),L.cy+y*L.T*(L.larga?.142:.155)-L.T*.005]};
 addEventListener('resize',()=>{if(V){layout();draw(true)}});
 
 /* ---------- mostrar ---------- */
@@ -1471,7 +1477,7 @@ function respostas(bs){
 const FEIJAO='<svg viewBox="0 0 21 15"><path d="M5.500 1.200C8 0 9 2.300 11 2.200 13.500 2 15 0 18 2c3.500 2.600 3 8.500-1 11-4 2.400-10 2.200-13.500 0C-.8 10-.5 3.500 5.500 1.200z" fill="#7d3517"/><path d="M4.500 5.200q1.800-1.600 4-.8" fill="none" stroke="#e0a070" stroke-width="1.800" stroke-linecap="round"/></svg>';
 const feijoes=[[],[]];let feijaoK='';
 function drawFeijao(full){
-  const el=$('feijao'),on=V.phase!=='lobby',my=team(base()),u=L.T/400,w=L.TW/u,k=on?my+'':'';
+  const el=$('feijao'),on=V.phase!=='lobby',my=team(base()),u=L.u,w=L.TW/u,h=L.T/u,k=on?my+'':'';
   if(full||k!==feijaoK){
     /* mudou o tamanho ou quem tá olhando: refaz tudo no lugar, e só o ponto novo é que anda */
     el.style.cssText=`left:${L.cx-L.TW/2}px;top:${L.cy-L.T/2}px;--u:${u}px`;
@@ -1481,7 +1487,7 @@ function drawFeijao(full){
   }
   if(!on)return;
   function poe(t,i){ // 3 fileiras de 4, meio tortas, sempre do mesmo jeito em todos os aparelhos
-    const j=n=>((i*37+t*53+n*29)%17)/16-.5,x=31+(i%4)*14+j(1)*2.5,y=(t===my?336:22)+5.5+(i/4|0)*12+j(2)*2.5,e=document.createElement('i');
+    const j=n=>((i*37+t*53+n*29)%17)/16-.5,x=31+(i%4)*14+j(1)*2.5,y=(t===my?h-64:22)+5.5+(i/4|0)*12+j(2)*2.5,e=document.createElement('i');
     e.className='fj';e.innerHTML=FEIJAO;e.style.cssText=`left:${(x-6.5)*u}px;top:${(y-4.65)*u}px;transform:rotate(${j(3)*90}deg)`;el.append(e);feijoes[t].push(e);
     return{e,x,y,rot:j(3)*90};
   }
@@ -1490,7 +1496,7 @@ function drawFeijao(full){
     while(feijoes[t].length>V.score[t]){const e=feijoes[t].pop();anim(e,[{opacity:1},{opacity:0}],{duration:250}).finished.then(()=>e.remove(),()=>e.remove())}
     for(let k=0;feijoes[t].length<V.score[t];k++){
       const{e,x,y,rot}=poe(t,feijoes[t].length);if(!anda)continue;
-      const dx=(w-63-x)*u,dy=(328-y)*u,d=900+k*110;
+      const dx=(w-63-x)*u,dy=(h-72-y)*u,d=900+k*110;
       anim(e,[{transform:`translate(${dx}px,${dy}px) rotate(${rot-260}deg)`,opacity:0},{opacity:1,offset:.1},{transform:`translate(${dx*.45}px,${dy*.45-50*u}px) rotate(${rot-120}deg) scale(1.5)`,opacity:1,offset:.55},{transform:`rotate(${rot}deg)`,opacity:1}],{duration:520,delay:d,easing:'ease-in-out'});
       S.feijao((d+490)/1000,-.3);
     }
@@ -1544,7 +1550,7 @@ const piles=new Map();
 /* na canga cada um continua vendo a própria mão; com mais de uma pessoa no mesmo PC, começa escondida */
 let espia=null;const vendo=()=>pilha(V)&&V.phase!=='canga'&&(espia??V.mine.length===1);
 /* na hora de revelar, a mão vai pra esquerda e o botão fica do lado */
-function lado(){if(!vendo()||V.phase!=='play'||V.turn!==cur)return null;const m=V.hands[cur].length*L.hw*1.04,w=Math.min(330,L.W-m-36);return{x:L.cx-(w+16)/2,p:L.cx+(m+16)/2,w}}
+function lado(){if(!vendo()||V.phase!=='play'||V.turn!==cur)return null;const hw=L.pe?Math.min(L.hw,L.W*.25):L.hw,m=V.hands[cur].length*hw*1.04,w=Math.min(330,L.W-m-36);return{x:L.cx-(w+16)/2,p:L.cx+(m+16)/2,w,hw}}
 function drawPiles(full){
   const on=pilha(V),fresh=on&&!piles.size&&!full&&V.phase==='canga';
   if(!on){for(const a of piles.values())a.forEach(e=>anim(e,[{opacity:1},{opacity:0}],{duration:250}).finished.then(()=>e.remove(),()=>e.remove()));piles.clear();return}
@@ -1603,8 +1609,8 @@ function daCartas(so){
 function drawHand(dealt){
   const h=$('hand'),c=cur===null||curtain||pilha(V)&&!vendo()?[]:Array.isArray(V.hands[cur])?V.hands[cur]:V.iron?Array(V.hands[cur]).fill(''):[];
   const mem=vendo(),antes=h.className==='mem';h.className=mem?'mem':V.phase==='play'&&V.turn===cur&&!curtain?'my':'';
-  const ld=lado(),hx=ld?ld.x:L.cx,sig=c.join()+c.length+cover+curtain+mem+hx+L.W+'x'+L.H;if(h.dataset.k!==sig||dealt){h.dataset.k=sig;
-    h.innerHTML=c.map((x,i)=>{const k=i-(c.length-1)/2;return`<button class="card" data-c="${x}" data-k="${i}" aria-label="${!x?'Carta virada '+(i+1):x===MEIO?'Três e meio':x[0]+' '+({c:'paus',h:'copas',s:'espadas',d:'ouros'})[x[1]]}" style="width:${L.hw}px;left:${hx+k*L.hw*1.04-L.hw/2}px;transform:rotate(${k*5}deg) translateY(${Math.abs(k)*5}px)">${cardSVG(cover?'':x)}</button>`}).join('');
+  const ld=lado(),hx=ld?ld.x:L.cx,hw=ld?ld.hw:L.hw,sig=c.join()+c.length+cover+curtain+mem+hx+L.W+'x'+L.H;if(h.dataset.k!==sig||dealt){h.dataset.k=sig;
+    h.innerHTML=c.map((x,i)=>{const k=i-(c.length-1)/2;return`<button class="card" data-c="${x}" data-k="${i}" aria-label="${!x?'Carta virada '+(i+1):x===MEIO?'Três e meio':x[0]+' '+({c:'paus',h:'copas',s:'espadas',d:'ouros'})[x[1]]}" style="width:${hw}px;top:${(L.hw-hw)*1.4}px;left:${hx+k*hw*1.04-hw/2}px;transform:rotate(${k*5}deg) translateY(${Math.abs(k)*5}px)">${cardSVG(cover?'':x)}</button>`}).join('');
     if(mem&&!antes)[...h.children].forEach((b,i)=>anim(b,[{translate:'0 60px',opacity:0},{translate:'0 0',opacity:1}],{duration:260,delay:i*70,easing:'ease-out'}));
     if(dealt){const meu=daCartas(V.phase==='deal'?undefined:cur);[...h.children].forEach((b,i)=>{const r=b.getBoundingClientRect();anim(b,[{transform:`translate(${L.cx-r.left-r.width/2}px,${L.cy-r.top-r.height/2}px) rotate(${220+i*50}deg) scale(.6)`,opacity:0},{opacity:1,offset:.12},{}],{duration:300,delay:Math.max(0,(meu[i]??0)*1000-240),easing:'cubic-bezier(.2,.8,.3,1.05)'})})}}
   const t=$('tip').firstChild,w=V.seats[V.turn]?.name;let m='';
