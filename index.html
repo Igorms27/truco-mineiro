@@ -137,8 +137,11 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 #acts{position:absolute;left:8px;right:8px;bottom:10px;display:flex;gap:8px;justify-content:center;z-index:14}
 #acts .btn{font-size:16px;padding:6px 14px}
 #acts .truco{font:400 19px/1 Chango,sans-serif;padding:6px 20px}
-#acts .des{display:flex;align-items:center;gap:6px}#acts .des svg{flex:none}#desiste .panel{z-index:15;width:min(380px,calc(100% - 20px));padding:12px 14px}#desiste p{line-height:1.25}
-@media(max-width:480px){#acts{gap:6px}#acts .btn:not(.treco){padding:6px 10px;line-height:1.05}#acts .des{flex-direction:column;gap:1px;padding:4px 7px!important;font-size:12px!important}#acts .truco{font-size:17px}}
+/* desistir: do lado da foto de quem joga, longe do Truco e das cartas. A posição sai do layout() */
+#des{position:absolute;z-index:13}#des .btn{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 15px 4px 12px;font-size:16px;line-height:1;white-space:nowrap;background:var(--ink);color:#fff;--s:#000;border:3px solid #fff3d6}#des svg{flex:none}
+.wide #des .btn{font-size:18px}.baixo #des .btn{min-height:34px;padding:2px 10px 2px 8px;font-size:14px;border-width:2px}@media(max-width:379px){#des .btn{padding:4px 8px;font-size:14px;gap:4px}}
+#desiste .panel{z-index:15;width:min(380px,calc(100% - 20px));padding:12px 14px}#desiste p{line-height:1.25}
+@media(max-width:480px){#acts{gap:6px}#acts .btn:not(.treco){padding:6px 10px;line-height:1.05}#acts .truco{font-size:17px}}
 #acts .on{background:#2b120c;color:#fff}
 #tip{position:absolute;left:0;right:0;text-align:center;z-index:9;pointer-events:none}
 #tip>span{background:#2b120ce0;color:#fff;font-weight:700;border-radius:12px;padding:3px 14px;display:inline-flex;align-items:center;gap:8px}
@@ -266,7 +269,7 @@ button.btn:not(:disabled):active{translate:0;box-shadow:0 1px 0 var(--s)}
   <div id="tip"><span></span></div><div id="hand"></div>
   <div id="bubs"></div><div id="voo" aria-hidden="true"></div>
 </div>
-  <div id="hud"></div><div id="acts"></div><div id="panel"></div><div id="falas"></div><div id="desiste"></div><div id="folia"></div><div id="shout"></div>
+  <div id="hud"></div><div id="acts"></div><div id="des"></div><div id="panel"></div><div id="falas"></div><div id="desiste"></div><div id="folia"></div><div id="shout"></div>
 </main>
 <div id="modal"></div>
 
@@ -1170,6 +1173,7 @@ function layout(){
   const t=$('table').style;t.width=TW+'px';t.height=T+'px';t.left=L.cx-TW/2+'px';t.top=L.cy-T/2+'px';const vw=Math.round(TW/u),vh=Math.round(T/u),v=vw+'x'+vh;if($('table').dataset.v!==v){$('table').dataset.v=v;$('table').innerHTML=TABLE(vw,vh)}
   $('shout').style.cssText=`translate:${L.cx-W/2}px ${L.cy-H/2}px;--bw:${3*L.cy-12}px`; // os balões (Nossa!, Truco!, Cangou!) saem do meio da mesa, não da tela
   document.body.classList.toggle('wide',big);document.body.classList.toggle('baixo',baixo);document.body.style.setProperty('--k',k);$('hand').style.top=H-pe-hw*1.4+'px';$('tip').style.top=H-pe-hw*1.4-(baixo?27:big?46:42)+'px';
+  $('des').style.cssText=`left:${L.cx+(baixo?76:70)*k}px;top:${L.cy+T/2+(baixo?-5:11)}px`;
 }
 const DIR=[[0,1],[1,0],[0,-1],[-1,0]];
 const base=()=>V.phase==='lobby'?0:cur??V.mine[0]??0;
@@ -1650,14 +1654,16 @@ function assistindo(){
   const chip=`<div class="st"><span class="btn wht chip">${t}</span>${V.espera<0&&V.n===4&&V.pl.length>1?`<button class="btn wht" data-a="pl">${d?'Ver plateia':'Montar dupla'}</button>`:''}</div>`;
   return`<div class="plt">${espio()?barraFarra(chip):chip}</div>`;
 }
-let actK='';
+let actK='',desB='';
+const poeDes=h=>{if(h!==desB){desB=h;$('des').innerHTML=h}}; // só redesenha se mudou, pra não engolir clique
 function drawActs(){
-  const a=$('acts');if(V.phase==='lobby'||!V.mine.length||curtain||cur===null){const h=V.phase!=='lobby'&&!V.mine.length?assistindo():'';if(h!==actK||!h){actK=h;a.innerHTML=h}return}actK='';
+  const a=$('acts');if(V.phase==='lobby'||!V.mine.length||curtain||cur===null){const h=V.phase!=='lobby'&&!V.mine.length?assistindo():'';poeDes('');if(h!==actK||!h){actK=h;a.innerHTML=h}return}actK='';
   const cr=canRaise(V,cur);
-  a.innerHTML=`<button class="btn wht" data-a="say">Falar<kbd>F</kbd></button><button class="btn red truco" data-a="raise" ${cr?'':'disabled'}>${CALL[Math.min(4,V.lvl+1)]}!<kbd>T</kbd></button>${pilha(V)?`<button class="btn wht" data-a="ver" title="Só você vê a sua mão" ${V.phase==='canga'?'disabled':''}>${vendo()||V.phase==='canga'&&V.mine.length===1?'Esconder mão':'Ver mão'}<kbd>E</kbd></button>`:`<button class="btn wht ${cover?'on':''}" data-a="cov" aria-pressed="${cover}" ${canCover(V)&&V.turn===cur?'':'disabled'}>Esconder<kbd>E</kbd></button>`}${V.iron?'':`<button class="btn wht des" data-a="des" ${podeDesistir(V,cur)&&!desParado()?'':'disabled'}>${BANDEIRA}<span>Desistir</span><kbd>D</kbd></button>`}`;
+  a.innerHTML=`<button class="btn wht" data-a="say">Falar<kbd>F</kbd></button><button class="btn red truco" data-a="raise" ${cr?'':'disabled'}>${CALL[Math.min(4,V.lvl+1)]}!<kbd>T</kbd></button>${pilha(V)?`<button class="btn wht" data-a="ver" title="Só você vê a sua mão" ${V.phase==='canga'?'disabled':''}>${vendo()||V.phase==='canga'&&V.mine.length===1?'Esconder mão':'Ver mão'}<kbd>E</kbd></button>`:`<button class="btn wht ${cover?'on':''}" data-a="cov" aria-pressed="${cover}" ${canCover(V)&&V.turn===cur?'':'disabled'}>Esconder<kbd>E</kbd></button>`}`;
+  poeDes(V.iron?'':`<button class="btn" ${podeDesistir(V,cur)&&!desParado()?'':'disabled'}>${BANDEIRA}<span>Desistir</span><kbd>D</kbd></button>`);
 }
 /* desistir da mão: primeiro confirma na própria tela, depois o parceiro concorda */
-const BANDEIRA='<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2v14.500" stroke="#2b120c" stroke-width="2.400" stroke-linecap="round"/><path d="M5 2.800q3-1.600 5.500 0t5.500 0v7q-3 1.600-5.500 0t-5.500 0z" fill="#fff" stroke="#2b120c" stroke-width="1.800" stroke-linejoin="round"/></svg>';
+const BANDEIRA='<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2v14.500" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/><path d="M5 2.800q3-1.600 5.500 0t5.500 0v7q-3 1.600-5.500 0t-5.500 0z" fill="#fff" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg>';
 const tentos=n=>`${n} ponto${n>1?'s':''}`,desParado=()=>V.des&&(!V.des.nao||V.des.s===cur&&V.des.r===V.tricks.length); // já tem pedido, ou o parceiro acabou de recusar o meu
 let desM=null;
 function desistir(){
@@ -1677,7 +1683,8 @@ function drawDes(){
   if(h===desK)return;const abriu=!desK;desK=h;el.innerHTML=h;if(h&&abriu){if(d.s!==cur)S.turn();anim(el.firstChild,[{transform:'translateY(40px) scale(.8)',opacity:0},{}],{duration:220,easing:'cubic-bezier(.3,1.6,.5,1)'})}
 }
 $('desiste').onclick=e=>{const k=e.target.closest('[data-d]')?.dataset.d;if(k)send(k==='volta'?{t:'des',s:cur,k}:{t:'des',s:cur,y:k==='s'?1:0,h:V.hid,l:V.lvl})};
-$('acts').onclick=e=>{if(farraClique(e))return;const a=e.target.closest('[data-a]')?.dataset.a;if(a==='pl')return plateia();if(a==='des')desistir();if(a==='raise')send({t:'raise',s:cur});if(a==='cov'){cover=!cover;drawHand();drawActs()}if(a==='ver'){espia=!vendo();drawHand();drawActs();drawPanel()}if(a==='say'){phrases=!phrases;drawFalas()}};
+$('des').onclick=e=>{if(e.target.closest('button'))desistir()};
+$('acts').onclick=e=>{if(farraClique(e))return;const a=e.target.closest('[data-a]')?.dataset.a;if(a==='pl')return plateia();if(a==='raise')send({t:'raise',s:cur});if(a==='cov'){cover=!cover;drawHand();drawActs()}if(a==='ver'){espia=!vendo();drawHand();drawActs();drawPanel()}if(a==='say'){phrases=!phrases;drawFalas()}};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&M&&!$('home').hidden)closeM()}); // na entrada, Esc fecha a janela aberta
 addEventListener('keydown',e=>{ // atalhos: 1 2 3 joga, T truco, E esconde, F fala, D desiste, A aceita, C corre
   if(!V||$('game').hidden||e.target.matches('input')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
@@ -1686,7 +1693,7 @@ addEventListener('keydown',e=>{ // atalhos: 1 2 3 joga, T truco, E esconde, F fa
   if('123'.includes(k)&&k)$('hand').children[k-1]?.click();
   else if(k==='r')q('#panel [data-p=v]');
   else if(k==='t')V.phase==='reply'?q('#panel [data-p=r]'):q('#acts [data-a=raise]');
-  else if(k==='e')q('#acts [data-a=cov],#acts [data-a=ver]');else if(k==='f')q('#acts [data-a=say]');else if(k==='d')q('#acts [data-a=des]');
+  else if(k==='e')q('#acts [data-a=cov],#acts [data-a=ver]');else if(k==='f')q('#acts [data-a=say]');else if(k==='d')q('#des button');
   else if(k==='a')q('#panel [data-p=y],#panel [data-p=ty],#panel [data-p=ry],#desiste [data-d=s]');else if(k==='c')q('#panel [data-p=n],#panel [data-p=tn],#panel [data-p=rn],#desiste [data-d=n]')});
 let pk='',fk='',dk='';
 /* as falas ficam à parte: dá pra falar com qualquer outro painel aberto, até decidindo o truco.
