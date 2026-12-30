@@ -243,9 +243,28 @@ button.btn:not(:disabled):active{translate:0;box-shadow:0 1px 0 var(--s)}
 .vols input::-webkit-slider-thumb{transition:scale .12s}.vols input:hover::-webkit-slider-thumb{scale:1.15}
 }
 @media(prefers-reduced-motion:reduce){button.btn:not(:disabled):hover,.sit:hover,.avs button:not(:disabled):hover,#menu:hover,#bSom:hover,#bTela:hover,#bRegras:hover,#plat:hover{translate:none;scale:none}}
+/* abertura no celular: começa igual à tela parada que o Android mostra (gramado liso e a logo) e termina na placa da entrada.
+   As cartas e o título são os da própria placa; o #abre tem só o que some no fim */
+#abre{display:none;position:fixed;inset:-14px;z-index:29;overflow:hidden;pointer-events:none}.abrindo #abre{display:block}
+#abre>*{position:absolute;left:50%;top:50%}#abre svg{display:block;overflow:visible}
+#abre .chao{inset:0;background:#79a843}
+#abre .terra{width:130vmax;height:130vmax;margin:-65vmax;border-radius:50%;background:#a65f38;transform:scale(0)}
+#abre .lg{width:57.8vmin;height:57.8vmin;margin:-28.9vmin}#abre .lc{width:50vmin;height:50vmin;margin:-25vmin}
+#abre .placa,#abre .po,#abre .ga{opacity:0}#abre .placa{display:grid;margin:0}
+#abre .po{width:44px;height:44px;margin:-22px;border-radius:50%;background:#d3a27c}#abre .ga{width:92px;height:92px;margin:-46px}
+.abrindo #home{overflow:hidden;pointer-events:none}.abrindo #home>:not(.sign),.abrindo #home .sign>div>:not(.fan,h1){visibility:hidden}
+.abrindo #home .sign,.abrindo #home .sign>div{background:none;box-shadow:none;border-color:#0000}.abrindo:not(.vai) #home .sign{visibility:hidden}
 </style>
 </head>
 <body>
+<div id="abre" aria-hidden="true"><div class="chao"></div><div class="terra"></div><svg class="lg" viewBox="0 0 100 100"><path d="M0 50C0 12 12 0 50 0s50 12 50 50-12 50-50 50S0 88 0 50z" fill="#c8281c"/></svg><div class="sign placa"><div></div></div><svg class="lc" viewBox="0 0 64 64"><g transform="rotate(-8 32 32)"><rect x="13" y="5" width="38" height="54" rx="7" fill="#ffc41f"/><rect x="16" y="8" width="32" height="48" rx="4.5" fill="#fffdf6"/><path transform="translate(17.5 17.5) scale(.29)" fill="#1d1a1a" d="M50 6c12 0 21 9 21 20 0 6-2 10-6 14 3-1 6-2 9-2 12 0 20 9 20 20s-9 20-20 20c-8 0-15-4-19-11 1 12 4 20 11 28H34c7-8 10-16 11-28-4 7-11 11-19 11C15 78 6 69 6 58s8-20 20-20c3 0 6 1 9 2-4-4-6-8-6-14C29 15 38 6 50 6z"/></g></svg></div>
+<script>
+/* uma vez cada vez que o jogo abre, só no celular. Se algo der errado no caminho, em 6 segundos o menu aparece de qualquer jeito */
+if(/Android|iPhone|iPad|Mobile/.test(navigator.userAgent)&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  let foi=false;try{foi=sessionStorage.getItem('truco.abriu');sessionStorage.setItem('truco.abriu',1)}catch{}
+  if(!foi){document.documentElement.classList.add('abrindo');setTimeout(()=>document.documentElement.classList.remove('abrindo','vai'),6000)}
+}
+</script>
 <svg id="floor" preserveAspectRatio="xMidYMid slice" viewBox="0 0 900 900" aria-hidden="true"></svg><div id="shade"></div>
 
 <main id="home"><button id="bRegras"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="5" width="12" height="17" rx="2.500" fill="#fff" stroke="#2b120c" stroke-width="2" transform="rotate(-12 9 13)"/><rect x="11" y="4" width="12" height="17" rx="2.500" fill="#fff" stroke="#2b120c" stroke-width="2" transform="rotate(10 17 12)"/><path d="M17 8.500l3 4-3 4-3-4z" fill="#a93226" transform="rotate(10 17 12)"/></svg>Regras</button><button id="bTela" hidden></button><button id="bSom" aria-label="Som e música"><svg width="26" height="24" viewBox="0 0 26 24"><path d="M2 8.5v7h5l7 5.5V3L7 8.5z" fill="#2b120c"/><path d="M18 8q3 4 0 8M21.500 4.500q6 7.500 0 15" fill="none" stroke="#2b120c" stroke-width="2.600" stroke-linecap="round"/></svg></button><div class="sign"><div>
@@ -1858,6 +1877,48 @@ function rules(){
   abre(0);
 }
 $('bRegras').onclick=rules;
+/* ---------- abertura no celular ---------- */
+/* a carta da logo pula, vira o zap no ar e bate na mesa: a terra se espalha, as galinhas correm e a mesa cresce até virar a placa da entrada. Um toque pula.
+   O #abre passa 14px da tela em cada lado, pro tranco da batida não mostrar a beirada: daí o +14 na mesa */
+function abertura(){
+  const raiz=document.documentElement,A=$('abre');if(!raiz.classList.contains('abrindo'))return A.remove();
+  const FIM=1960,BATE=800,q=c=>A.querySelector(c),W=innerWidth,H=innerHeight,w=Math.min(W,H),cx=W/2,cy=H/2,S=$('home').querySelector('.sign'),h1=S.querySelector('h1'),fan=$('fan'),cartas=[...fan.children];
+  const ani=[],bota=(h,c)=>{const t=document.createElement('template');t.innerHTML=h;const e=t.content.firstChild;A.insertBefore(e,q(c));return e};
+  /* quadros: [instante em ms, estilo, ritmo até o próximo] */
+  const an=(el,qs)=>{const k=qs.map(([t,o,e])=>({...o,offset:t/FIM,easing:e||'ease-out'}));if(k[0].offset)k.unshift({...k[0],offset:0});if(k.at(-1).offset<1)k.push({...k.at(-1),offset:1});ani.push(el.animate(k,{duration:FIM,fill:'both'}))};
+  /* leva o meio da carta até x,y; a conta desfaz o eixo dela, que fica embaixo por causa do leque */
+  const fr=fan.getBoundingClientRect(),cw=cartas[0].offsetWidth,ch=cartas[0].offsetHeight,cresce=w*.42/ch;
+  const pose=(c,x,y,r,s,vx=1)=>{const a=r*Math.PI/180,b=s*(1.3-.5)*ch;return{transform:`translate(${x-fr.left-c.offsetLeft-cw/2-b*Math.sin(a)}px,${y-fr.top-c.offsetTop-1.3*ch+b*Math.cos(a)}px) rotate(${r}deg) scale(${s*vx},${s})`}};
+  const topo=cy-H*.17,volta='cubic-bezier(.3,1.5,.5,1)',cai='cubic-bezier(.7,0,1,.6)';
+  /* a logo se encolhe, a carta sobe e vira */
+  an(q('.lc'),[[200,{transform:'none',opacity:1}],[310,{transform:'scale(1.06,.92)',opacity:1}],[540,{transform:`translateY(${topo-cy}px) rotate(-14deg) scale(.05,1.3)`,opacity:1},'step-end'],[541,{transform:'scale(0)',opacity:0}]]);
+  an(q('.lg'),[[200,{transform:'none',opacity:1}],[310,{transform:'scale(1.05,.94)',opacity:1}],[430,{transform:'scale(.96)',opacity:1}],[BATE,{transform:'scale(.96)',opacity:1}],[BATE+170,{transform:'scale(1.5)',opacity:0}]]);
+  /* o zap cai; as outras manilhas saem de baixo dele e abrem o leque */
+  cartas.forEach((c,i)=>{const zap=i===3,fica={transform:getComputedStyle(c).transform==='none'?'none':`translate(0px,0px) rotate(${(i-1.5)*15}deg) scale(1,1)`};
+    an(c,zap?[[539,{...pose(c,cx,topo,-22,cresce*1.3,.05),opacity:0},'step-end'],[540,{...pose(c,cx,topo,-22,cresce*1.3,.05),opacity:1}],[680,{...pose(c,cx,topo-14,-10,cresce*1.45),opacity:1},cai],[BATE,{...pose(c,cx,cy,8,cresce*.94),opacity:1}],[BATE+90,{...pose(c,cx,cy,8,cresce),opacity:1}],[BATE+230,{...pose(c,cx+w*.1,cy,14,cresce*.95),opacity:1}],[1130,{...pose(c,cx+w*.1,cy,14,cresce*.95),opacity:1},'cubic-bezier(.5,0,.2,1.15)'],[1530,{...fica,opacity:1}]]
+     :[[BATE,{...pose(c,cx,cy,8,cresce*.9),opacity:0},'step-end'],[BATE+1,{...pose(c,cx,cy,8,cresce*.9),opacity:1},volta],[BATE+230,{...pose(c,cx+(i-1.7)*w*.08,cy-w*.012*i,(i-1.9)*13,cresce*.95),opacity:1}],[1130,{...pose(c,cx+(i-1.7)*w*.08,cy-w*.012*i,(i-1.9)*13,cresce*.95),opacity:1},'cubic-bezier(.5,0,.2,1.15)'],[1530,{...fica,opacity:1}]])});
+  /* a batida: terra, poeira, galinhas e o tranco na tela */
+  an(q('.terra'),[[BATE,{transform:'scale(0)',opacity:1},'cubic-bezier(.2,.7,.4,1)'],[1130,{transform:'scale(1)',opacity:1}],[1480,{transform:'scale(1)',opacity:0}]]);
+  an(q('.chao'),[[1129,{opacity:1},'step-end'],[1130,{opacity:0}]]);
+  for(let i=0;i<14;i++){const a=i/14*6.283+Math.random()*.3,d=w*(.46+Math.random()*.24),e=bota('<div class="po"></div>','.placa'),s=.6+Math.random();
+    const sai={transform:`translate(${Math.cos(a)*w*.3}px,${Math.sin(a)*w*.3}px) scale(.4)`};an(e,[[BATE,{...sai,opacity:0},'step-end'],[BATE+1,{...sai,opacity:1}],[BATE+470,{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(${s})`,opacity:0}]])}
+  [['#fff8ea',-58],['#c9702f',40],['#5a3524',152],['#fff8ea',-140]].forEach(([c,g],n)=>{const e=bota(`<svg class="ga" viewBox="-32 -32 64 64">${galinha(c)}</svg>`,'.placa'),a=g*Math.PI/180,D=Math.hypot(W,H)*.62,qs=[];
+    for(let j=0;j<=8;j++){const k=j/8,l=(j%2?1:-1)*9,d=w*.12+D*k;qs.push([BATE+n*25+j*95,{transform:`translate(${Math.sin(a)*d+Math.cos(a)*l}px,${-Math.cos(a)*d+Math.sin(a)*l}px) rotate(${g+(j%2?13:-13)}deg)`,opacity:1},'linear'])}
+    qs.unshift([BATE+n*25-1,{...qs[0][1],opacity:0},'step-end']);an(e,qs)});
+  for(const e of [A,S])an(e,[[BATE,{transform:'none'},'linear'],[BATE+40,{transform:'translate(0,9px)'},'linear'],[BATE+90,{transform:'translate(-5px,-6px)'},'linear'],[BATE+140,{transform:'translate(4px,3px)'},'linear'],[BATE+200,{transform:'none'},'linear'],[1650,{transform:'none'},'linear'],[1690,{transform:'translate(0,5px)'},'linear'],[1750,{transform:'none'}]]);
+  /* a mesinha amarela cresce até o lugar exato da placa */
+  const r=S.getBoundingClientRect(),m=w*.66,caixa=(x,y,w,h)=>({left:x+'px',top:y+'px',width:w+'px',height:h+'px'}),meio=caixa(cx-m/2+14,cy-m/2+14,m,m),cheia=caixa(r.left+14,r.top+14,r.width,r.height);
+  an(q('.placa'),[[BATE,{...meio,transform:'scale(.4)',opacity:0},'step-end'],[BATE+1,{...meio,transform:'scale(.4)',opacity:1},volta],[BATE+230,{...meio,transform:'none',opacity:1}],[1130,{...meio,transform:'none',opacity:1},'cubic-bezier(.5,0,.2,1.15)'],[1530,{...cheia,transform:'none',opacity:1}]]);
+  /* o título carimba na placa */
+  an(h1,[[1480,{transform:'scale(2.3) rotate(-7deg)',opacity:0},cai],[1650,{transform:'scale(.95) rotate(0deg)',opacity:1}],[1750,{transform:'none',opacity:1}]]);
+  an(h1.querySelector('small'),[[1700,{transform:'scale(0)'},volta],[1900,{transform:'none'}]]);
+  const som=setTimeout(()=>{if(ac?.state==='running'){toca('p1 p3',.01,1.3);toca('d1 d2 d3',.01,.8)}},BATE); // só se o navegador já deixou tocar; senão o som ficaria guardado pro primeiro toque
+  let acabou=false;const fim=()=>{if(acabou)return;acabou=true;clearTimeout(som);removeEventListener('pointerdown',fim,true);removeEventListener('resize',fim);
+    raiz.classList.remove('abrindo','vai');ani.forEach(a=>a.cancel());A.remove();
+    for(const e of [...$('home').querySelectorAll(':scope>:not(.sign),.sign>div>:not(.fan,h1)')])e.animate([{opacity:0},{opacity:getComputedStyle(e).opacity}],{duration:260,easing:'ease-out'})};
+  raiz.classList.add('vai');addEventListener('pointerdown',fim,true);addEventListener('resize',fim);ani[0].onfinish=fim;setTimeout(fim,FIM+600);
+}
+requestAnimationFrame(()=>requestAnimationFrame(()=>{try{abertura()}catch{document.documentElement.classList.remove('abrindo','vai');$('abre')?.remove()}}));
 audio(); // já deixa a música pronta na primeira tela
 }
 </script>
