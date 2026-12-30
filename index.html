@@ -934,7 +934,10 @@ const PID=c=>'truco-uai-v1-'+c,PO=()=>{const o=window.PEER_OPT||{};return cert?{
 /* o certificado da conexão sai pronto daqui: se o Chrome gera na hora, às vezes o PeerJS responde antes dele e a entrada de alguém na mesa falha */
 let cert=null;
 const loadPeer=async()=>{await baixaPeer();try{if(window.peerjs?.util?.defaultConfig&&(!cert||cert.expires<Date.now()+864e5))cert=await RTCPeerConnection.generateCertificate({name:'ECDSA',namedCurve:'P-256'})}catch{}};
-const SEMSALA='Mesa online só pelo site: igorms27.github.io/truco-mineiro. Aqui dá pra jogar só neste PC.';
+/* o nome do aparelho nos textos. O iPad se apresenta como Mac, mas Mac não tem tela de toque; tablet Android não diz "Mobile" */
+const UA=navigator.userAgent,APAR=/iPad|Tablet/.test(UA)||/Android/.test(UA)&&!/Mobile/.test(UA)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'tablet':/Android|iPhone|iPod|Mobile/.test(UA)?'celular':'PC',CLICA=APAR==='PC'?'Clica':'Toca';
+$('bSolo').textContent='Jogar só neste '+APAR;
+const SEMSALA=`Mesa online só pelo site: igorms27.github.io/truco-mineiro. Aqui dá pra jogar só neste ${APAR}.`;
 
 /* embaralhado da identidade: dá pra conferir quem é, mas não dá pra descobrir a original */
 const marcas={},marca=async id=>id[0]==='h'?id:marcas[id]||=('h'+[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('truco'+id)))].map(x=>x.toString(16).padStart(2,'0')).join(''));
@@ -1369,7 +1372,7 @@ function acerta(o,[x,y],pl,nome,z){
 function barraFarra(chip){
   const n=arma===null?null:TREM[arma],ou=V.pl.filter(p=>!p.meu);
   return`<div class="trecos ${Date.now()<frio?'frio':''}" role="group" aria-label="Jogar nos outros">${TREM.map((t,i)=>`<button class="btn wht treco ${arma===i?'on':''}" data-t="${i}" aria-pressed="${arma===i}" aria-label="Jogar ${t[1]}" title="Jogar ${t[1]}">${TREMSVG[i]}</button>`).join('')}<button class="btn red" data-q="abre" aria-expanded="${!!aba}">Joguinhos</button></div>`
-   +(n?`<div class="st"><span class="btn chip mira">Clica em quem vai levar ${n[1]}</span>${ou.length?`<span class="alvos">${ou.map(p=>`<button data-alvo="${p.k}" aria-label="Jogar em ${esc(p.name)}" title="${esc(p.name)}">${face(p.av)}</button>`).join('')}</span>`:''}</div>`:chip);
+   +(n?`<div class="st"><span class="btn chip mira">${CLICA} em quem vai levar ${n[1]}</span>${ou.length?`<span class="alvos">${ou.map(p=>`<button data-alvo="${p.k}" aria-label="Jogar em ${esc(p.name)}" title="${esc(p.name)}">${face(p.av)}</button>`).join('')}</span>`:''}</div>`:chip);
 }
 /* a plateia sentada do lado (no PC): dá pra ver quem é, o palpite e os pontos, e acertar um tomate */
 const banco=()=>`<div id="banco">${V.pl.map(p=>`<button data-b="${p.k}" class="${p.pal?'pal':''}" style="${p.pal?`--c:var(--t${p.pal-1})`:''}" aria-label="${esc(p.name)}${p.pal?', palpite no '+COR[p.pal-1]:''}"><span class="fs">${face(p.av)}</span><b>${esc(p.name)}</b>${p.pt?`<i>${p.pt}</i>`:''}</button>`).join('')}</div>`;
@@ -1543,7 +1546,7 @@ function tapSeat(s){
   if(!V.mine.length&&V.espera<0&&(!p||p.bot))return sit(s);
   if(!lob)return;
   const o=[];
-  if(!p){o.push(['Mudar pra cá','red',()=>sit(s)],['Outra pessoa neste PC','',()=>addLocal(s)]);if(isHost)o.push(['Colocar um robô','wht',()=>send({t:'bot',s})])}
+  if(!p){o.push(['Mudar pra cá','red',()=>sit(s)],['Outra pessoa neste '+APAR,'',()=>addLocal(s)]);if(isHost)o.push(['Colocar um robô','wht',()=>send({t:'bot',s})])}
   else if(V.mine.includes(s))o.push(['Levantar da cadeira','red',()=>send({t:'up',s})]);
   else if(isHost)o.push(['Tirar '+p.name+' da mesa','red',()=>send({t:'up',s})]);
   if(o.length)ask(p?p.name:'Cadeira vazia',o);
@@ -1551,7 +1554,7 @@ function tapSeat(s){
 function ask(t,o,extra=''){modal(`<h2>${esc(t)}</h2>${extra}${o.map((x,i)=>`<button class="btn ${x[1]}" data-i="${i}">${esc(x[0])}</button>`).join('')}<button class="btn wht" data-i="x">Fechar</button>`,b=>{const f=o[b.dataset.i];closeM();f?.[2]()})}
 function addLocal(s){
   let av=AVS.find(a=>!V.seats.some(p=>p&&p.av===a))??0;
-  modal(`<h2>Quem senta aqui?</h2><p>Vocês jogam no mesmo PC. Ele avisa a hora de passar.</p><input id="nm2" maxlength="12" placeholder="Nome" autocomplete="off" aria-label="Nome"><p id="nm2e" role="alert"></p><button class="btn red" data-i="ok">Sentar</button><button class="btn wht" data-i="x">Fechar</button>`,b=>{const n=$('nm2').value.trim();if(b.dataset.i==='ok'){if(!n)return $('nm2').focus();if(ocupado(n,1)){$('nm2e').textContent='Já tem '+n+' nessa mesa.';return $('nm2').select()}sit(s,{name:n,av,extra:1})}closeM()});$('nm2').focus();
+  modal(`<h2>Quem senta aqui?</h2><p>Vocês jogam no mesmo ${APAR}. Ele avisa a hora de passar.</p><input id="nm2" maxlength="12" placeholder="Nome" autocomplete="off" aria-label="Nome"><p id="nm2e" role="alert"></p><button class="btn red" data-i="ok">Sentar</button><button class="btn wht" data-i="x">Fechar</button>`,b=>{const n=$('nm2').value.trim();if(b.dataset.i==='ok'){if(!n)return $('nm2').focus();if(ocupado(n,1)){$('nm2e').textContent='Já tem '+n+' nessa mesa.';return $('nm2').select()}sit(s,{name:n,av,extra:1})}closeM()});$('nm2').focus();
 }
 let M=null;
 function modal(h,on){M=1;$('modal').innerHTML=`<div class="over"><div class="box" role="dialog">${h}</div></div>`;$('modal').onclick=e=>{const b=e.target.closest('[data-i]');if(b)on(b)}}
@@ -1643,7 +1646,7 @@ function drawHand(dealt){
 }
 $('hand').onclick=e=>{const b=e.target.closest('button');if(!b||V.phase!=='play'||V.turn!==cur||pilha(V))return;const r=b.getBoundingClientRect();lastTap=[r.left+r.width/2,r.top+r.height/2];const cv=cover;cover=false;send({t:'play',s:cur,c:b.dataset.c,k:+b.dataset.k||0,cov:cv})};
 function assistindo(){
-  const eu=meuPl(),d=eu?.par&&plK(eu.par),robo=V.seats.slice(0,V.n).some(p=>p?.bot),t=V.espera>=0?'Você entra na próxima mão.':d?`Sua dupla: ${esc(d.name)}. Vocês entram no lugar de quem perder.`:robo?'Assistindo. Clica num robô pra entrar no lugar dele.':V.n===2?'Assistindo. Quem perder dá o lugar.':V.pl.length>1?'Assistindo. Fecha dupla pra entrar junto, ou entra sozinho no fim da partida.':'Assistindo. No fim da partida você pode entrar no lugar de quem perder.';
+  const eu=meuPl(),d=eu?.par&&plK(eu.par),robo=V.seats.slice(0,V.n).some(p=>p?.bot),t=V.espera>=0?'Você entra na próxima mão.':d?`Sua dupla: ${esc(d.name)}. Vocês entram no lugar de quem perder.`:robo?`Assistindo. ${CLICA} num robô pra entrar no lugar dele.`:V.n===2?'Assistindo. Quem perder dá o lugar.':V.pl.length>1?'Assistindo. Fecha dupla pra entrar junto, ou entra sozinho no fim da partida.':'Assistindo. No fim da partida você pode entrar no lugar de quem perder.';
   const chip=`<div class="st"><span class="btn wht chip">${t}</span>${V.espera<0&&V.n===4&&V.pl.length>1?`<button class="btn wht" data-a="pl">${d?'Ver plateia':'Montar dupla'}</button>`:''}</div>`;
   return`<div class="plt">${espio()?barraFarra(chip):chip}</div>`;
 }
