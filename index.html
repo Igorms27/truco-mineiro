@@ -147,7 +147,7 @@ kbd{font:700 12px/1 "Baloo 2",sans-serif;border:2px solid;border-radius:5px;padd
 .v-grn{border:3px solid #1c9a4d;background:#dff5e4}.v-grn i{color:#0c6b33}.v-wht{border:3px solid #7a5a2c;background:#f3e6c4}.v-red{border:3px solid #e2382a;background:#ffe3df}.v-red i{color:#b3200f}
 .ops{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:4px}.ops .btn{position:relative;padding:12px 4px 9px;display:grid;gap:3px;justify-items:center;align-content:center;line-height:1.1}.ops .btn b{font-size:18px;white-space:nowrap}.ops .btn small{font-size:12.500px;font-weight:700;opacity:.9}.ops kbd{margin-left:5px}
 .ops .dele{outline:4px solid var(--yel);outline-offset:1px}.ops em{position:absolute;top:-13px;left:50%;translate:-50% 0;background:var(--yel);color:var(--ink);font:800 12px/1 "Baloo 2",sans-serif;padding:4px 9px;border-radius:9px;white-space:nowrap;max-width:112%;overflow:hidden;text-overflow:ellipsis}
-.panel .prop+.ops{margin-top:12px}
+.panel .dica+.ops{margin-top:12px}
 .wide .ops{grid-auto-flow:row;gap:10px}.wide .ops .btn{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;min-height:48px}.wide .ops .btn small{font-size:14px}.wide .ops em{left:auto;right:12px;translate:0}
 @media(max-height:720px){.wide .decide{bottom:66px!important}} /* tela baixa: não cobre o menu */
 .panel .dica{font-size:13px;font-weight:600;opacity:.8}
@@ -1413,14 +1413,15 @@ function drawHud(){
 function quemDecide(){const l=respondem(V),nm=s=>V.seats[s].name;if(V.prop)return l.includes(cur)?'falta você escolher':'esperando '+nm(l[0]);
   return l.includes(cur)?(l.length>1?'você e '+nm(l.find(s=>s!==cur))+' decidem':'você decide'):l.map(nm).join(' e ')+(l.length>1?' decidem':' decide')}
 /* bs: [data-p, resposta, cor, nome, o que acontece, tecla]. Os botões dizem o que acontece na mesa e nunca "aceitar" ou "confirmar":
-   isso confundia aceitar o truco com aceitar a ideia do parceiro. Cor e lugar de cada um não mudam. */
+   isso confundia aceitar o truco com aceitar a ideia do parceiro. Cor e lugar de cada um não mudam.
+   O painel é preso por baixo: nada pode entrar embaixo dos botões, senão eles sobem quando o parceiro escolhe e a pessoa aperta o errado. */
 function respostas(bs){
   const l=respondem(V),p=V.prop,eu=l.includes(cur),pt=V.n===4?(cur+2)%4:-1,q=pt>=0&&V.seats[pt],nm=q?esc(q.name):'',dupla=q&&(p||eu&&l.length>1),voto=s=>p?.s===s&&bs.find(b=>b[1]===p.r);
   const quem=(s,n)=>{const b=voto(s);return`<span class="voto ${b?'v-'+b[2]:''}"><span class="fs">${face(V.seats[s].av)}</span><span><b>${n}</b>${b?'<i>'+b[3]+'</i>':l.includes(s)?(s===cur?'escolhe aí':'pensando…'):''}</span></span>`};
   const frase=!eu?(p?`Esperando ${esc(V.seats[l[0]].name)} escolher…`:`${esc(V.seats[l[0]].name)} decide.`):p?`${nm} quer <b>${voto(pt)[3].replace('!','')}</b>, e você?`:dupla?'Os dois têm que escolher igual.':'';
   return(dupla?`<div class="votos">${quem(cur,'Você')}${quem(pt,nm)}</div>`:'')+(frase?`<p class="${p?'prop':''}">${frase}</p>`:'')
-   +(eu?`<div class="ops">${bs.map(([k,x,c,t,sub,a])=>{const dele=p?.r===x;return`<button class="btn ${c} ${dele?'dele':''}" data-p="${k}">${dele?`<em>igual ${nm}</em>`:''}<b>${t}${a?`<kbd>${a}</kbd>`:''}</b><small>${sub}</small></button>`}).join('')}</div>`:'')
-   +(eu&&p?`<p class="dica">Escolheu igual, tá fechado. Diferente, ${nm} escolhe de novo.</p>`:'');
+   +(eu&&p?`<p class="dica">Escolheu igual, tá fechado. Diferente, ${nm} escolhe de novo.</p>`:'')
+   +(eu?`<div class="ops">${bs.map(([k,x,c,t,sub,a])=>{const dele=p?.r===x;return`<button class="btn ${c} ${dele?'dele':''}" data-p="${k}">${dele?`<em>igual ${nm}</em>`:''}<b>${t}${a?`<kbd>${a}</kbd>`:''}</b><small>${sub}</small></button>`}).join('')}</div>`:'');
 }
 /* placar de feijão na mesa: os dois na esquerda, o nosso embaixo e o deles em cima. Ponto novo sai do pratinho */
 const FEIJAO='<svg viewBox="0 0 21 15"><path d="M5.500 1.200C8 0 9 2.300 11 2.200 13.500 2 15 0 18 2c3.500 2.600 3 8.500-1 11-4 2.400-10 2.200-13.500 0C-.8 10-.5 3.500 5.500 1.200z" fill="#7d3517"/><path d="M4.500 5.200q1.800-1.600 4-.8" fill="none" stroke="#e0a070" stroke-width="1.800" stroke-linecap="round"/></svg>';
@@ -1600,7 +1601,7 @@ addEventListener('keydown',e=>{ // atalhos: 1 2 3 joga, T truco, E esconde, F fa
   else if(k==='t')V.phase==='reply'?q('#panel [data-p=r]'):q('#acts [data-a=raise]');
   else if(k==='e')q('#acts [data-a=cov],#acts [data-a=ver]');else if(k==='f')q('#acts [data-a=say]');
   else if(k==='a')q('#panel [data-p=y],#panel [data-p=ty],#panel [data-p=ry]');else if(k==='c')q('#panel [data-p=n],#panel [data-p=tn],#panel [data-p=rn]')});
-let pk='',fk='';
+let pk='',fk='',dk='';
 /* as falas ficam à parte: dá pra falar com qualquer outro painel aberto, até decidindo o truco.
    No PC abrem coladas à esquerda do botão Falar, sem cobrir a mão */
 function drawFalas(){
@@ -1640,7 +1641,9 @@ function drawPanel(){
   if(!h&&!V.mine.length&&V.phase!=='match'){const eu=meuPl(),o=eu&&!eu.par&&V.pl.find(p=>p.quer===eu.k);
     if(o)h=`<div class="panel" style="bottom:78px"><h2>${esc(o.name)} te chamou!</h2><p>Fecha dupla pra entrar na próxima?</p><div class="row"><button class="btn red" data-pl="chama.${o.k}">Fechar dupla</button><button class="btn wht" data-pl="recusa.${o.k}">Agora não</button></div></div>`}
   if(!h&&desafiado())h=`<div class="panel" style="bottom:78px"><h2>${esc(plK(F.b.a).name)} te desafiou!</h2><p>Queda de braço, valendo 3 pontos.</p><div class="row"><button class="btn red" data-q="topo">Topar</button><button class="btn wht" data-q="corro">Agora não</button></div></div>`;
-  if(h===pk)return;pk=h;el.innerHTML=h;if(h&&(el.firstChild.style.bottom||el.firstChild.id==='royal'))anim(el.firstChild,[{transform:'translateY(40px) scale(.8)',opacity:0},{}],{duration:220,easing:'cubic-bezier(.3,1.6,.5,1)'});
+  /* mesma pergunta, só mudou o que o parceiro escolheu: troca sem animar, com os botões parados no lugar */
+  const d=h&&['reply','ten'].includes(V.phase)&&respondem(V).includes(cur)?[V.phase,cur,V.pend?.lvl,V.pend?.by].join():'',mesma=d&&d===dk;dk=d;
+  if(h===pk)return;pk=h;el.innerHTML=h;if(h&&!mesma&&(el.firstChild.style.bottom||el.firstChild.id==='royal'))anim(el.firstChild,[{transform:'translateY(40px) scale(.8)',opacity:0},{}],{duration:220,easing:'cubic-bezier(.3,1.6,.5,1)'});
 }
 $('panel').onclick=async e=>{if(plClique(e)||farraClique(e))return;const b=e.target.closest('[data-p]');if(!b)return;const k=b.dataset.p;
   if(/^b\d$/.test(k)){me.av=+k[1];LS.set('av',me.av);if(V.mine.length)send({t:'av',s:V.mine[0],av:me.av});return drawPanel()}
