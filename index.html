@@ -1091,7 +1091,7 @@ const h0=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h0))$('code')
 addEventListener('hashchange',()=>{const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h)&&!$('home').hidden)$('code').value=h}); // abriu um convite com o app já aberto
 
 /* ---------- tela cheia ---------- */
-/* o navegador só deixa entrar em tela cheia depois de um clique. No app do PC a janela já abre do tamanho da tela e o primeiro clique completa.
+/* o navegador só deixa entrar em tela cheia depois de um clique (pôr fullscreen no manifesto não muda isso no PC). No app a janela abre grande e o primeiro clique completa.
    Quem sai pelo botão fica sem até ligar de novo; quem sai pelo Esc fica sem só até abrir o jogo outra vez */
 const podeTela=!inClaude&&!!document.fullscreenEnabled,cheiaJa=()=>!!document.fullscreenElement;
 const entraTela=()=>document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
@@ -1101,7 +1101,9 @@ if(podeTela){
     b.innerHTML=`<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="${on?'M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6':'M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6'}" fill="none" stroke="#2b120c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`};
   pinta();b.hidden=false;b.onclick=trocaTela;document.addEventListener('fullscreenchange',pinta);
   if(matchMedia('(display-mode:standalone)').matches&&matchMedia('(hover:hover) and (pointer:fine)').matches&&LS.get('cheia')!==false){
-    try{if(!sessionStorage.getItem('truco.janela')){sessionStorage.setItem('truco.janela',1);moveTo(screen.availLeft||0,screen.availTop||0);resizeTo(screen.availWidth,screen.availHeight)}}catch{}
+    // uma vez só por aparelho: depois o navegador lembra do tamanho, e quem maximizou ou encolheu a janela não perde. Pede de sobra e o navegador
+    // corta no tamanho da tela; não dá pra usar screen.width porque o Brave informa um valor falso
+    if(!LS.get('janela')){LS.set('janela',1);try{moveTo(-9999,-9999);resizeTo(9999,9999)}catch{}}
     addEventListener('click',e=>{if(!cheiaJa()&&!e.target.closest('#bTela'))entraTela()},{once:true});
   }
 }
