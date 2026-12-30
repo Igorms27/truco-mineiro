@@ -675,7 +675,8 @@ const tresMeio=(()=>{
 function cardSVG(c){
   if(!c)return `<svg viewBox="0 0 100 140"><rect width="100" height="140" fill="#fffdf6"/><rect x="6" y="6" width="88" height="128" rx="6" fill="#a3201a"/>${Array.from({length:28},(_,i)=>`<path d="M${17+i%4*22} ${11+(i/4|0)*17}l8 8-8 8-8-8z" fill="${(i+(i/4|0))%2?'#ffc41f':'#c8402f'}"/>`).join('')}<circle cx="50" cy="70" r="20" fill="#fffdf6"/>${suit('c',50,69,25)}</svg>`;
   if(c===MEIO)return tresMeio;
-  const r=c[0],s=c[1],k=colr(s),m=NOME[c],fy=r==='4'?62.5:r==='A'?88:79,idx=`<text x="11" y="21" text-anchor="middle" font-family="Chango,sans-serif" font-size="19" fill="${k}">${r}</text>${suit(s,11,31,13)}`;
+  const r=c[0],s=c[1],k=colr(s),m=NOME[c],fy=r==='4'?62.5:r==='A'?88:79,[ix,iy,it,iw]=m?[13.5,20.5,14.5,10.5]:[11,'AQK'.includes(r)?20:21,'AQK'.includes(r)?15.5:19,13], // manilha tem moldura: o canto entra um pouco pra não encostar nela. A, Q e K são letras largas: menores pra caber
+    idx=`<text x="${ix}" y="${iy}" text-anchor="middle" font-family="Chango,sans-serif" font-size="${it}" fill="${k}">${r}</text>${suit(s,ix,m?28:31,iw)}`;
   const mid=PIP[r]?PIP[r].map(([x,y])=>suit(s,x,m&&r==='A'?57:y,r==='A'?52:22,y>75)).join(''):figure(r,s);
   return `<svg viewBox="0 0 100 140"><rect width="100" height="140" fill="${m?'#fff3c4':'#fffdf6'}"/>${m?'<rect x="3" y="3" width="94" height="134" rx="6" fill="none" stroke="#e0a100" stroke-width="3"/>':''}${mid}<g>${PIP[r]?'':'<rect x="3.5" y="4" width="16" height="36" rx="4" fill="#fffdf6"/>'}${idx}</g><g transform="rotate(180 50 70)">${PIP[r]?'':'<rect x="3.5" y="4" width="16" height="36" rx="4" fill="#fffdf6"/>'}${idx}</g>${m?`<rect x="17" y="${fy}" width="66" height="15" rx="7.5" fill="${k}"/><text x="50" y="${fy+11.3}" text-anchor="middle" font-family="'Baloo 2',sans-serif" font-weight="800" font-size="10.5" fill="#fff">${m}</text>`:''}</svg>`;
 }
