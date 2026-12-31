@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Jogo de truco mineiro para 2 ou 4 pessoas, com robôs nas cadeiras vazias. Cada um põe o nome, escolhe um bicho e uma cadeira, e joga pelo celular com código de mesa ou passando o mesmo aparelho. Visual de boteco: mesa amarela numa fazenda, animais como jogadores. Jogo de cartas, card game brasileiro.">
 <meta name="author" content="Igor (Igorms27)">
 <meta name="copyright" content="© 2026 Igor (Igorms27). Todos os direitos reservados.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#5c7d30">
 <link rel="icon" href="favicon.png" sizes="32x32" type="image/png">
 <link rel="icon" href="favicon.svg" sizes="any" type="image/svg+xml">
@@ -18,8 +18,8 @@
 <style>
 :root{color-scheme:light;--red:#a93226;--deep:#4a120c;--yel:#ffc41f;--cream:#fff6dc;--ink:#2b120c;--t0:#1b5fc2;--t1:#15803f}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;overflow:hidden}
-body{background:#79a843;color:var(--ink);font:500 16px/1.35 "Baloo 2",system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;touch-action:pan-x pan-y} /* só rolar: sem zoom de pinça nem de dois toques */
+body{background:#79a843;color:var(--ink);font:500 16px/1.35 "Baloo 2",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 /* --st, --sb, --sl, --sr: o que o furo da câmera e a barra de gestos do celular ocupam em cada lado. O fundo passa por baixo; botões e cartas não */
 :root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
@@ -1135,6 +1135,7 @@ $('fJoin').onsubmit=e=>{e.preventDefault();const c=$('code').value.trim().toUppe
   enter(async()=>{isHost=false;code=c;V=P=null;cur=null;seen=null;net=await joinNet(c);if(ocupado(me.name)){net.close();net=null;setTimeout(()=>$('name').select(),50);throw Error(`Já tem ${me.name} nessa mesa. Escolhe outro nome.`)}},'Procurando a mesa…')};
 const old=cofre.ler();if(old?.G){$('bBack').hidden=false;$('bBack').textContent=old.code?'Voltar pra mesa '+old.code:'Continuar o jogo';$('bBack').onclick=()=>enter(()=>open(old.code,old.G).catch(async e=>{if(!e.outro)throw e;isHost=false;G=null;LS.set('mesa',null);net=await joinNet(old.code)}),'Voltando pra mesa…')}
 const h0=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h0))$('code').value=h0;
+for(const e of ['gesturestart','gesturechange'])document.addEventListener(e,x=>x.preventDefault(),{passive:false}); // o iPhone ignora o user-scalable
 addEventListener('hashchange',()=>{const h=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h)&&!$('home').hidden)$('code').value=h}); // abriu um convite com o app já aberto
 
 /* ---------- tela cheia ---------- */
