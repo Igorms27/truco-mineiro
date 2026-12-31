@@ -68,6 +68,8 @@ label{font-weight:700;display:grid;gap:4px}
 #hud{position:absolute;inset:calc(8px + var(--st)) calc(8px + var(--sr)) auto calc(8px + var(--sl));display:flex;gap:8px;align-items:stretch;z-index:12;max-width:760px;margin:auto}
 .sc{flex:1;border-radius:14px;color:#fff;padding:5px 10px;display:grid;grid-template-columns:1fr auto;align-items:center;line-height:1.1;box-shadow:0 3px 0 #0005}
 .sc b{font:400 26px/1 Chango,sans-serif}.sc span{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beans em{font:800 13px/8px "Baloo 2",sans-serif;display:flex;gap:2px;align-items:center;margin:-3px 0 -3px auto;padding-left:5px}
+body:not(.wide) .sc .longo,.baixo .sc .longo{font-size:13px}
 .beans{grid-column:1/-1;display:flex;gap:2px;margin-top:4px}
 .beans i{flex:1;height:8px;max-width:15px;border-radius:50% 50% 45% 45%;background:#0004}
 .beans i.on{background:#f6d9a8;box-shadow:inset -2px -2px 0 #b98449}
@@ -1500,8 +1502,11 @@ function pega(){
 }
 
 let hudK='';
+/* no x1 cada lado é uma pessoa só: mostra o nome dela. Em dupla devolve '' e fica Nós e Eles */
+const soUm=t=>V.n===2&&V.seats[teamSeats(V,t)[0]]?.name||'',elesGanham=(t,n)=>soUm(t)?`${esc(soUm(t))} ganha ${n}`:`eles ganham ${n}`;
+const TACA='<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.500 1h7v4a3.500 3.500 0 0 1-7 0zM6 8h2v2.500H6zM3.500 10.500h7V13h-7z" fill="#ffd257"/><path d="M3.500 2.500H1.200c0 2.300 1 3.500 2.800 3.700M10.500 2.500h2.300c0 2.300-1 3.500-2.800 3.700" fill="none" stroke="#ffd257" stroke-width="1.300"/></svg>';
 function drawHud(){
-  const my=team(base()),spec=!V.mine.length,B=t=>`<div class="sc" style="background:var(--t${t})"><span>${spec?(t?'Verde':'Azul'):t===my?'Nós':'Eles'}${V.wins[t]?` · ${V.wins[t]} ${V.wins[t]>1?'vitórias':'vitória'}`:''}</span><b>${V.score[t]}</b><div class="beans">${Array.from({length:12},(_,i)=>`<i class="${i<V.score[t]?'on':''}"></i>`).join('')}</div></div>`;
+  const my=team(base()),spec=!V.mine.length,vit=t=>V.wins[t]+(V.wins[t]>1?' vitórias':' vitória'),B=t=>`<div class="sc" style="background:var(--t${t})">${soUm(t)?`<span class="${soUm(t).length>7?'longo':''}">${esc(soUm(t))}</span>`:`<span>${spec?(t?'Verde':'Azul'):t===my?'Nós':'Eles'}</span>`}<b>${V.score[t]}</b><div class="beans">${Array.from({length:12},(_,i)=>`<i class="${i<V.score[t]?'on':''}"></i>`).join('')}${V.wins[t]?`<em title="${vit(t)}" aria-label="${vit(t)}" role="img">${TACA}${V.wins[t]}</em>`:''}</div></div>`;
   let h=(V.phase==='lobby'?'<div style="flex:1"></div>':B(my)+`<div id="val">vale<b>${['deal','real','show'].includes(V.phase)&&V.ten>=0||V.phase==='ten'?VAL[1]:VAL[V.lvl]}</b><div class="dots">${[0,1,2].map(i=>`<i style="${V.tricks[i]===undefined?'':'background:'+(V.tricks[i]<0?'#8b8172':`var(--t${V.tricks[i]})`)}"></i>`).join('')}</div></div>`+B(1-my))
    +`<button id="menu" aria-label="Menu"><svg width="22" height="18" viewBox="0 0 22 18"><path d="M2 2h18M2 9h18M2 16h18" stroke="#2b120c" stroke-width="3.4" stroke-linecap="round"/></svg></button>`;
   if(V.pl.length&&(V.phase!=='lobby'||cheia())){const eu=meuPl();
@@ -1698,7 +1703,7 @@ const tentos=n=>`${n} ponto${n>1?'s':''}`,desParado=()=>V.des&&(!V.des.nao||V.de
 let desM=null;
 function desistir(){
   if(!podeDesistir(V,cur)||desParado())return;const s=cur,h=V.hid,l=V.lvl,q=V.so?null:V.seats[(s+2)%4];
-  modal(`<h2>Desistir da rodada?</h2><p>Eles ganham <b>${tentos(VAL[l])}</b>${V.score[1-team(s)]+VAL[l]>=12?' e <b>levam a partida</b>':''}.${q?` ${esc(q.name)} precisa concordar.`:''}</p><button class="btn red" data-i="s">Desistir</button><button class="btn wht" data-i="x">Continuar jogando</button>`,b=>{closeM();if(b.dataset.i==='s')send({t:'des',s,y:1,h,l})});
+  modal(`<h2>Desistir da rodada?</h2><p>${soUm(1-team(s))?esc(soUm(1-team(s)))+' ganha':'Eles ganham'} <b>${tentos(VAL[l])}</b>${V.score[1-team(s)]+VAL[l]>=12?` e <b>${V.n===2?'leva':'levam'} a partida</b>`:''}.${q?` ${esc(q.name)} precisa concordar.`:''}</p><button class="btn red" data-i="s">Desistir</button><button class="btn wht" data-i="x">Continuar jogando</button>`,b=>{closeM();if(b.dataset.i==='s')send({t:'des',s,y:1,h,l})});
   desM=$('modal').firstChild;
 }
 let desK='',desNao='';
@@ -1748,9 +1753,9 @@ function drawPanel(){
      +(V.manda?`<button class="btn wht" data-p="deck">Baralho ${V.full?'cheio':'vazio'} (trocar)</button>`:`<p>Baralho ${V.full?'cheio':'vazio'}</p>`)
      +(V.manda?`<button class="btn red big" data-p="start" ${V.seats.some(p=>p&&!p.bot)?'':'disabled'}>${V.seats.slice(0,V.n).some(p=>!p)?'Começar com robôs':'Começar!'}</button>`:'<p>Quem criou a mesa dá a largada.</p>')+'</div>';
   }else if(!curtain&&V.phase==='reply'&&cur!==null&&team(cur)!==team(V.pend.by)){
-    const l=V.pend.lvl;h=`<div class="panel decide" style="${up}"><h2>${esc(V.seats[V.pend.by].name)} pediu ${CALL[l]}!</h2>${respostas([['y','y','grn','JOGAR',`a mão vale ${VAL[l]}`,'A'],['n','n','wht','CORRER',`eles ganham ${VAL[V.lvl]}`,'C'],...(l<4?[['r','r','red',CALL[l+1]+'!',`aumenta pra ${VAL[l+1]}`,'T']]:[])])}</div>`;
+    const l=V.pend.lvl;h=`<div class="panel decide" style="${up}"><h2>${esc(V.seats[V.pend.by].name)} pediu ${CALL[l]}!</h2>${respostas([['y','y','grn','JOGAR',`a mão vale ${VAL[l]}`,'A'],['n','n','wht','CORRER',elesGanham(1-team(cur),VAL[V.lvl]),'C'],...(l<4?[['r','r','red',CALL[l+1]+'!',`aumenta pra ${VAL[l+1]}`,'T']]:[])])}</div>`;
   }else if(!curtain&&V.phase==='ten'&&cur!==null&&team(cur)===V.ten){
-    const pt=V.n===4?(cur+2)%4:-1;h=`<div class="panel decide" style="${up}"><h2>Mão de onze: vão jogar?</h2>${pt>=0&&Array.isArray(V.hands[pt])?`<p>Cartas de ${esc(V.seats[pt].name)}</p><div class="pair">${V.hands[pt].map(c=>card(c)).join('')}</div>`:''}${respostas([['ty','y','grn','JOGAR','a mão vale 3','A'],['tn','n','wht','CORRER','eles ganham 1','C']])}</div>`;
+    const pt=V.n===4?(cur+2)%4:-1;h=`<div class="panel decide" style="${up}"><h2>Mão de onze: vão jogar?</h2>${pt>=0&&Array.isArray(V.hands[pt])?`<p>Cartas de ${esc(V.seats[pt].name)}</p><div class="pair">${V.hands[pt].map(c=>card(c)).join('')}</div>`:''}${respostas([['ty','y','grn','JOGAR','a mão vale 3','A'],['tn','n','wht','CORRER',elesGanham(1-team(cur),1),'C']])}</div>`;
   }else if(V.phase==='hand'&&V.ferro){
     const w=V.res.t,ord=[0,1,2,3].filter(s=>s<V.n).sort((a,b)=>w<0?a-b:(team(a)!==w)-(team(b)!==w)||a-b);
     h=`<div id="ferro"><h2>As cartas de todo mundo</h2><div class="maos">${ord.map(s=>`<div class="mf ${team(s)===w?'ganhou':''}" style="--c:var(--t${team(s)})"><span class="quem"><span class="fs">${face(V.seats[s].av)}</span><b>${esc(V.seats[s].name)}</b>${team(s)===w?'<i>ganhou</i>':''}</span><div class="cs">${V.ferro[s].map(x=>`<span class="${x.r?'':'fora'}">${card(x.c)}<small>${x.r?x.r+'ª rodada':'não jogou'}</small></span>`).join('')}</div></div>`).join('')}</div></div>`;
@@ -1817,7 +1822,7 @@ function confetti(){if(still)return;for(let i=0;i<70;i++){const d=document.creat
 function shake(n=5){if(still)return;$('shake').animate([0,1,-1,.7,-.6,.3,0].map((k,i)=>({transform:`translate(${k*n*1.6}px,${(i%2?-1:1)*k*n}px) rotate(${k*n*.09}deg)`})),{duration:420})}
 const BURST=(()=>{let d='';for(let i=0;i<36;i++){const a=i/36*Math.PI*2,r=i%2?.7:1;d+=(i?'L':'M')+(150+Math.cos(a)*148*r).toFixed(1)+' '+(100+Math.sin(a)*98*r).toFixed(1)}return d+'Z'})();
 let shN=0;
-function shout(txt,sub,col,ms=1500){const id=++shN,el=$('shout');el.innerHTML=`<div><svg viewBox="0 0 300 200"><path d="${BURST}" fill="#fff" transform="translate(-6 -4) scale(1.04)"/><path d="${BURST}" fill="${col}"/></svg><b>${esc(txt)}${sub?`<small>${esc(sub)}</small>`:''}</b></div>`;
+function shout(txt,sub,col,ms=1500){const id=++shN,el=$('shout');el.innerHTML=`<div><svg viewBox="0 0 300 200"><path d="${BURST}" fill="#fff" transform="translate(-6 -4) scale(1.04)"/><path d="${BURST}" fill="${col}"/></svg><b>${txt.length>7&&V?.n===2&&V.seats.some(p=>p&&p.name+'!'===txt)?`<span style="font-size:${(7.2/txt.length).toFixed(2)}em;white-space:nowrap">${esc(txt)}</span>`:esc(txt)}${sub?`<small>${esc(sub)}</small>`:''}</b></div>`;
   const d=el.firstChild;anim(d,[{transform:'scale(.1) rotate(-25deg)',opacity:0},{transform:'scale(1.15) rotate(5deg)',opacity:1,offset:.6},{transform:'none'}],{duration:380,easing:'ease-out'});
   setTimeout(()=>{if(id===shN)anim(d,[{},{transform:'scale(1.3)',opacity:0}],{duration:200}).finished.then(()=>{if(id===shN)el.innerHTML=''},()=>{})},ms)}
 function bubble(s,x){const[a,b]=seatXY(s),d=document.createElement('div');d.className='bub';d.textContent=x;$('bubs').append(d);const w=d.offsetWidth;d.style.left=Math.max(8,Math.min(L.W-w-8,a-w/2))+'px';d.style.top=b-(rel(s)===2?-52:84)*L.k+'px';anim(d,[{transform:'scale(0)'},{transform:'scale(1.12)',offset:.7},{transform:'none'}],{duration:260});setTimeout(()=>d.remove(),2300)}
@@ -1832,7 +1837,7 @@ function events(){
     if(e.t==='troca'){shout('TROCOU!',e.x+((e.q||V.n/2)>1?' entraram':' entrou'),`var(--t${team(e.s)})`,1700);S.good()}
     if(e.t==='iron'){shout('FERRO!','11 a 11, tudo no escuro','#3a3f47',2000);S.call();shake(9)}}
   if(V.phase==='hand'&&P?.phase!=='hand'){const r=V.res,my=team(base()),ok=r.t===my,sp=!V.mine.length;
-    setTimeout(()=>shout(r.t<0?'Empate!':sp?(r.t?'Verde':'Azul')+'!':ok?'Nossa!':'Deles!',r.t<0?'ninguém marca':`+${r.pts}`+(r.why==='run'?', correram':r.why==='des'?V.n===2?', desistiu':', desistiram':''),r.t<0?'#6b5a48':`var(--t${r.t})`,1700),450);
+    setTimeout(()=>shout(r.t<0?'Empate!':soUm(r.t)?soUm(r.t)+'!':sp?(r.t?'Verde':'Azul')+'!':ok?'Nossa!':'Deles!',r.t<0?'ninguém marca':`+${r.pts}`+(r.why==='run'?soUm(1-r.t)?`, ${soUm(1-r.t)} correu`:', correram':r.why==='des'?soUm(1-r.t)?`, ${soUm(1-r.t)} desistiu`:', desistiram':''),r.t<0?'#6b5a48':`var(--t${r.t})`,1700),450);
     setTimeout(()=>r.t<0?0:ok||sp?S.good():S.bad(),450)}
 }
 /* ---------- menu e regras ---------- */
